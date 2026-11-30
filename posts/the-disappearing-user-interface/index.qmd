@@ -908,6 +908,7 @@ The hypothesis concerns the necessity of human involvement in the routine operat
 > **What proportion of the human interactions currently required by this software would remain necessary if its computational capabilities could be autonomously invoked, composed and verified by an intelligent agent?**
 
 For a sufficiently large class of software products, the answer may eventually be a very small number.
+
 ## References and Further Reading
 
 1. Bainbridge, L. (1983). [Ironies of Automation](https://doi.org/10.1016/0005-1098\(83\)90046-8). Automatica, 19(6), 775–779.
