@@ -96,7 +96,7 @@ recur.
 
 `machine-learning` · `information-theory` · `compression` · `computer-vision` ·
 `nlp` · `llm` · `conversational-ai` · `multimodal-ai` · `systems` · `ai-safety` ·
-`notes`
+`software-engineering` · `human-computer-interface` · `notes`
 
 Each category auto-generates a hub page at `/#category=<slug>`.
 

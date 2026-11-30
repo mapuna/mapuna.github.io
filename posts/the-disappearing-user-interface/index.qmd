@@ -3,7 +3,7 @@ title: "The Disappearing User Interface: The Alert-Native Computing Hypothesis"
 description: "On autonomous agents, the mathematical limits of human involvement, and the future of software engineering."
 author: "Anupam Gupta"
 date: "2026-11-30"
-categories: [llm, systems]
+categories: [llm, systems, software-engineering, human-computer-interface]
 ---
 
 ## 1. An Observation
