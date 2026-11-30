@@ -1,0 +1,922 @@
+---
+title: "The Disappearing User Interface: The Alert-Native Computing Hypothesis"
+description: "On autonomous agents, the mathematical limits of human involvement, and the future of software engineering."
+author: "Anupam Gupta"
+date: "2026-11-30"
+categories: [llm, systems]
+---
+
+_On autonomous agents, the mathematical limits of human involvement, and the future of software engineering._
+
+## 1. An Observation
+
+Over the past several months, I have been observing a change in the way my teams work, particularly when using increasingly autonomous coding agents such as Claude Code, Codex CLI and Google's Antigravity. Much of my interaction with these systems consists of specifying an objective, defining the constraints under which the objective should be accomplished, delegating the task and returning to other activities.
+
+The agent interprets the objective, decomposes the problem, examines the available resources, invokes computational tools, evaluates intermediate results, corrects errors and attempts to verify the final outcome.
+
+We expect the system to contact us when it requires our expertise, our authority, additional information or a decision concerning the original objective. We may also voluntarily examine its intermediate results or intervene whenever we find it interesting or necessary to do so.
+
+As the capabilities of these agents improve, the frequency with which we need to interact with them should decrease for a given class of tasks.
+
+This observation raises a more general question about the future of software engineering.
+
+One can ask herself:
+
+> *Why should I visit a website, navigate an application, inspect a dashboard or periodically examine the state of a computational system if an autonomous agent can perform these activities on my behalf?*
+
+Consider a dashboard that one must inspect every morning to determine whether something requires their attention. The very existence of this obligation implies that the computational system has delegated a portion of its monitoring and decision-making responsibilities to a human.
+
+Given sufficient computational intelligence, this arrangement seems increasingly unnecessary.
+
+I believe that we are witnessing the beginning of a transition towards a fundamentally different model of **Human-Computer Interaction (HCI)**.
+
+I shall call this model **Alert-Native Computing**.
+
+## 2. The Alert-Native Computing Hypothesis
+
+The hypothesis can be stated as follows.
+
+> *For a sufficiently observable, verifiable and operationally bounded computational domain, improvements in autonomous agent capabilities will progressively reduce the compulsory human attention required to achieve a given set of operational objectives at an acceptable level of risk. Human interaction will increasingly occur through system-initiated alerts, requests for decisions and voluntarily initiated investigations.*
+
+A stronger version of the hypothesis conjectures that, for sufficiently capable autonomous systems, *compulsory human attention will approach a domain-specific irreducible minimum*.
+
+In certain domains, this minimum may be arbitrarily close to zero.
+
+*The principal operational interface would consequently become an alert-driven interface.* Conventional websites, dashboards and graphical applications would primarily serve voluntary exploration, governance, administration and exceptional circumstances.
+
+*The distinction between compulsory and voluntary human interaction is important.*
+
+A scientist examining experimental data out of intellectual curiosity is performing an activity that has some intrinsic value. An operations manager examining a dashboard every morning to determine whether something has gone wrong is performing a computational responsibility that could potentially be delegated. The hypothesis concerns the progressive elimination of the latter category of activities.
+
+It also concerns the direction in which human-computer interactions are initiated. In conventional software systems, humans initiate most interactions. In alert-native systems, computational processes initiate interactions whenever human participation becomes necessary or desirable.
+
+## 3. Why Do Human-Facing Applications Exist?
+
+Consider the architecture of a conventional enterprise software system.
+
+- The system acquires information from its environment, processes that information, stores the resulting data and exposes representations of its internal state through a graphical interface.
+- The human performs several computational activities using this interface. These include information retrieval, semantic interpretation, anomaly detection, causal reasoning, decision-making and verification. A considerable portion of contemporary frontend engineering exists to facilitate these activities.
+- Dashboards aggregate information. Charts transform numerical information into visual representations. Menus organize available computational operations. Search interfaces facilitate information retrieval. Navigation structures attempt to anticipate the sequences of operations that humans might perform. These abstractions are designed around the perceptual and cognitive characteristics of humans.
+
+Consider a software engineer investigating the deterioration of a distributed application's performance. The engineer may need to examine telemetry, inspect distributed traces, correlate recent deployments with failures, analyze resource utilization and investigate service dependencies.
+
+Each of these activities might require interaction with a different graphical application.
+
+An autonomous agent with appropriate access to the underlying information can perform many of these operations directly. The agent can consume structured telemetry, execute queries, formulate hypotheses, conduct diagnostic experiments and examine their results. The corresponding dashboards become optional representations of the information and reasoning involved in the investigation. The agent could eventually generate a consolidated explanation containing the diagnosed problem, supporting evidence, estimated consequences and proposed remediation. **This observation generalizes to a considerable class of software systems.**
+
+Much of what we currently recognize as a user interface exists because the human is the principal interpreter and operator of the underlying computational system. *As this responsibility migrates towards autonomous agents, the economic justification for constructing and maintaining elaborate human-facing applications begins to change.*
+
+## 4. From Interactive Software to Persistent Delegation
+
+The history of software interfaces can be understood in terms of the computational responsibilities assigned to humans.
+
+Command-driven interfaces require humans to specify individual operations. Graphical interfaces organize those operations into navigable abstractions. Conversational interfaces allow humans to specify intentions using natural language. Autonomous agents allow entire objectives to be delegated. Persistent autonomous agents introduce a further development. The delegated objective can remain active for days, months or indefinitely.
+
+Consider an instruction to maintain the operational reliability of a distributed software deployment, subject to specified financial, security and performance constraints. **A persistent agent can continuously pursue this objective.** It can monitor the environment, identify changes, formulate plans, execute permissible operations and evaluate their consequences. The human only needs to modify the objective when organizational requirements change or participate when the system reaches an appropriate escalation boundary.
+
+> **Human interaction becomes a sparse, asynchronous process superimposed on a continuously executing computational process.**
+
+This is an important change in the computational model of software. The principal unit of software design may eventually become a persistent delegated responsibility rather than an application that a human periodically operates.
+
+There are precedents for such an architecture in supervisory control, industrial automation, autonomic computing and Site Reliability Engineering (SRE). The emergence of general-purpose autonomous agents substantially expands the class of problems to which this model can potentially be applied.
+
+## 5. A Mathematical Formulation
+
+### 5.1 The Operational Environment
+
+Let $\mathcal{S}$ denote the state space of an operational environment, $\mathcal{O}$ its observation space and $\mathcal{A}$ the space of actions available to an autonomous agent. 
+
+At time $t$, the environment occupies some state $s_t \in \mathcal{S}$. The autonomous agent receives an observation $o_t \in \mathcal{O}$. Since the agent may have only partial information about the underlying environment, it maintains a belief distribution over possible states.
+
+We write this distribution as:
+
+$$  
+b_t(s)=\Pr(s_t=s\mid o_{0:t},a_{0:t-1}).  
+$$
+
+Here, $o_{0:t}$ represents the sequence of observations available up to time $t$, and $a_{0:t - 1}$ represents the sequence of actions previously undertaken by the agent.
+
+A policy $\pi$ specifies a probability distribution over the available actions, conditioned on the current belief state.
+
+$$  
+a_t\sim\pi(\cdot\mid b_t).  
+$$
+
+For the purposes of our discussion, we can partition the action space into several categories: The action space can include autonomous execution, information acquisition, delegation to other agents, postponement, transition to a safe state and requests for human assistance. 
+
+$$
+\begin{aligned} \mathcal{A}={}& \mathcal{A}_{\mathrm{exec}} \cup\mathcal{A}_{\mathrm{obs}} \cup\mathcal{A}_{\mathrm{delegate}}\\ &\cup\mathcal{A}_{\mathrm{defer}} \cup\mathcal{A}_{\mathrm{safe}} \cup\mathcal{A}_{\mathrm{human}}. \end{aligned}
+$$
+
+Human escalation is therefore an action available to the autonomous policy.
+
+This formulation permits us to represent human participation as an endogenous component of the decision-making process. Under suitable assumptions about the environment and its dynamics, the problem becomes a **Partially Observable Markov Decision Process (POMDP)**.
+
+For more realistic environments, the state may additionally need to represent human availability, expertise, fatigue, decision-making authority, communication delays and pending requests for intervention.
+
+### 5.2 The Minimum Human Attention Problem
+
+Let $k$ represent the capability of an available autonomous agent or collection of agents. This capability can encompass reasoning, perception, planning, tool utilization, information retrieval and outcome verification.
+
+We use lowercase $\pi$ for an individual policy and uppercase $\Pi$ for a set or sequence of policies. In particular, $\Pi_k$ denotes the set of feasible operational policies available at capability level $k$. If we select one policy $\pi_k\in\Pi_k$ at each level $k\geq k_0$, we write $\Pi=(\pi_k)_{k\geq k_0}$ for the resulting sequence.
+
+For each policy $\pi$, define its expected discounted compulsory human attention cost as:
+
+$$  
+H(\pi)=  
+\mathbb{E}_{\pi}  
+\left[
+\sum_{t=0}^{\infty}\gamma^t h_t
+\right],
+$$
+
+where $h_t (\ge 0)$ denotes the amount of compulsory human attention consumed at time $t$ and $\gamma \in (0,1)$ is a discount factor.
+
+The quantity $h_t$ should account for direct task execution, reviewing alerts, mandatory supervision, auditing, policy administration, recovery from autonomous failures and the cognitive cost of reconstructing context.
+
+Define the expected discounted operational loss as:
+
+$$  
+R(\pi)=
+\mathbb{E}_{\pi}
+\left[
+\sum_{t=0}^{\infty}\gamma^t\ell_t  
+\right],
+$$
+
+where $l_t$ represents the operational loss incurred at time $t$.
+
+Similarly, let $C(\pi)$ represent the expected computational and financial cost of executing the policy.
+
+$$ C(\pi) = \mathbb{E}_{\pi} \left[ \sum_{t=0}^{\infty} \gamma^t c_t \right].$$
+where $c_t\geq 0$ denotes the corresponding expenditure at time $t$.
+
+Let $\epsilon \geq 0$ denote the maximum acceptable operational loss and $B \geq 0$ the available computational and financial budget.
+
+Let $\mathcal{G}$ denote the set of policies satisfying all applicable safety, governance and authorization constraints.
+
+We can now define the constrained feasible policy set:
+
+$$\mathcal{F}_k(\epsilon,B) = \left\{ \pi\in\Pi_k\cap\mathcal{G}: \begin{aligned} R(\pi)&\leq\epsilon,\\ C(\pi)&\leq B \end{aligned} \right\}.$$
+
+We can now define the **Minimum Human Attention Problem (MHAP)**:
+
+$$ \boxed{ H^*(k,\epsilon,B) = \inf_{\pi\in\mathcal{F}_k(\epsilon,B)} H(\pi) }$$
+
+with the convention that
+$$ \inf\varnothing=+\infty.$$
+
+Equivalently, we seek to solve the constrained optimization problem
+
+$$\begin{aligned} \underset{\pi\in\Pi_k}{\operatorname{minimize}} \quad & H(\pi)\\ \text{subject to}\quad & R(\pi)\leq\epsilon,\\ & C(\pi)\leq B,\\ & \pi\in\mathcal{G}, \end{aligned}$$
+
+whenever a minimizing policy exists. The objective is to determine the smallest amount of compulsory human attention necessary to achieve the operational objectives under these constraints.
+
+The inclusion of a computational budget is important here: An autonomous system could potentially reduce human involvement by expending an economically prohibitive amount of computation. Such a solution would have limited practical relevance. Similarly, the operational loss constraint prevents a system from achieving apparent autonomy by simply ignoring difficult problems. The governance constraints accommodate requirements that cannot legitimately be reduced to an expected loss function, such as mandatory human authorization, prohibited operations and hard safety invariants.
+
+An immediate consequence of this formulation is the existence of a trade-off between human attention, operational risk and computational expenditure.
+
+For a fixed capability level $k$ and budget $B$, consider the function
+
+$$\epsilon\longmapsto H^*(k,\epsilon,B).$$
+
+If we relax the acceptable operational loss, the set of feasible policies expands. Consequently,
+
+$$\epsilon_1\leq\epsilon_2 \implies H^*(k,\epsilon_2,B) \leq H^*(k,\epsilon_1,B).$$
+
+Similarly, increasing the available computational budget yields
+
+$$B_1\leq B_2 \implies H^*(k,\epsilon,B_2) \leq H^*(k,\epsilon,B_1).$$
+
+These relationships characterize what we might call the **The Human Attention Frontier**.
+
+### 5.3 A Monotonicity Theorem
+
+#### Theorem 1 (Monotonicity of Minimum Human Attention).
+
+Suppose that increasing the capability of an autonomous system expands the set of feasible policies without eliminating previously available policies.
+
+Formally, suppose:
+
+$$  
+k_1\leq k_2  
+\implies  
+\Pi_{k_1}\subseteq\Pi_{k_2}.  
+$$
+
+Assume that the operational objectives, environment, loss function, computational budget and governance constraints remain unchanged.
+
+Then, for any fixed $\epsilon$ and $B$:
+
+$$\boxed{ H^*(k_2,\epsilon,B) \leq H^*(k_1,\epsilon,B) }$$
+
+#### Proof.
+
+From the nested policy assumption,
+
+$$\Pi_{k_1}\subseteq\Pi_{k_2}.$$
+
+Since the operational loss, computational budget and governance constraints are identical for both capability levels, it follows that
+
+$$\mathcal{F}_{k_1}(\epsilon,B) \subseteq \mathcal{F}_{k_2}(\epsilon,B).$$
+
+Taking the infimum of the same objective function over these two sets gives
+
+$$\inf_{\pi\in\mathcal{F}_{k_2}(\epsilon,B)} H(\pi) \leq \inf_{\pi\in\mathcal{F}_{k_1}(\epsilon,B)} H(\pi).$$
+
+By definition,
+
+$$H^*(k_2,\epsilon,B) \leq H^*(k_1,\epsilon,B).$$
+
+Consequently, under these assumptions, the minimum necessary human attention is monotonically nonincreasing with autonomous capability.
+
+The nested policy assumption deserves particular attention.
+
+A more capable language model may be computationally expensive, exhibit different failure characteristics or require infrastructure that makes certain previously feasible policies unavailable. An organization may also expand its operational objectives as its autonomous capabilities improve.
+
+In practice, one way to preserve nested policy sets would be to retain previous generations of computational agents and allow an orchestration mechanism to select among them.
+
+If $M_i$ denotes the agent available at capability level $i$, we can construct an expanding portfolio of agents:
+
+$$\mathcal{M}_k=\{M_1,M_2,\ldots,M_k\}.$$
+
+Then
+
+$$\mathcal{M}_k\subseteq\mathcal{M}_{k+1}.$$
+
+Provided that earlier agents remain operationally accessible at their previous costs and the orchestration overhead does not invalidate earlier policies, this construction can establish the required nesting.
+
+The monotonicity theorem is an elementary consequence of constrained optimization. Its practical significance lies in identifying the conditions under which improvements in autonomous capability translate into reductions in compulsory human attention.
+
+### 5.4 The Asymptotic Human Attention Conjecture
+
+From Theorem 1, we know that
+
+$$H^*(k+1,\epsilon,B) \leq H^*(k,\epsilon,B).$$
+
+Since human attention cost is nonnegative,
+
+$$H^*(k,\epsilon,B)\geq 0.$$
+
+Assume that there exists some finite capability level $k_0$ for which
+
+$$H^*(k_0,\epsilon,B)<\infty.$$
+
+Then the sequence
+
+$$\left( H^*(k,\epsilon,B) \right)_{k\geq k_0}$$
+
+is monotonically nonincreasing and bounded below. By the monotone convergence theorem for real sequences, the limit
+
+$$H_\infty(\epsilon,B) = \lim_{k\to\infty}H^*(k,\epsilon,B)$$
+
+exists and is finite. Moreover,
+
+$$H_\infty(\epsilon,B) = \inf_{k\geq k_0}H^*(k,\epsilon,B).$$
+
+*The existence of this limit does not establish its value.*
+
+Let $H_{\mathrm{irr}}(\epsilon,B)$ denote an independently characterized, domain-specific lower bound on compulsory human attention arising from intrinsic operational requirements.
+
+By definition,
+
+$$H^*(k,\epsilon,B) \geq H_{\mathrm{irr}}(\epsilon,B) \geq 0$$
+
+for every capability level \(k\).
+
+Consequently,
+
+$$H_\infty(\epsilon,B) \geq H_{\mathrm{irr}}(\epsilon,B).$$
+
+**We can now state the stronger mathematical conjecture underlying the Alert-Native Computing Hypothesis.**
+
+#### Conjecture 1 (Asymptotic Human Attention Conjecture).
+
+For a sufficiently observable, verifiable and delegable operational domain, under appropriate computational and governance constraints,
+
+$$\boxed{ \lim_{k\to\infty} H^*(k,\epsilon,B) = H_{\mathrm{irr}}(\epsilon,B) }$$
+
+Equivalently, for every $\delta>0$, there exists a finite capability level $K_\delta$ such that, for every $k \geq K_\delta$,
+
+$$0\leq H^*(k,\epsilon,B) - H_{\mathrm{irr}}(\epsilon,B) <\delta.$$
+
+*The conjecture states that sufficiently capable autonomous systems can eventually approach the lower bound imposed by the intrinsic human participation requirements of the operational domain.*
+
+These requirements may arise from legal authorization, unresolved human preferences, organizational governance, mandatory supervision and information obtainable exclusively from humans.
+
+For operational domains admitting complete delegation, adequate observability, verifiable outcomes and sufficient computational resources, we may formulate an even stronger conjecture.
+
+#### Conjecture 2 (Asymptotically Complete Delegation).
+
+Under the preceding conditions, if the domain has no irreducible compulsory human participation requirement, then
+
+$$H_{\mathrm{irr}}(\epsilon,B)=0$$
+
+and consequently, assuming Conjecture 1 holds,
+
+$$\boxed{ \lim_{k\to\infty} H^*(k,\epsilon,B)=0. }$$
+
+#### The Rate of Convergence
+
+Even if the Asymptotic Human Attention Conjecture holds, the rate of convergence has considerable practical significance.
+
+Define the residual reducible human attention as
+
+$$\Delta_H(k,\epsilon,B) = H^*(k,\epsilon,B) - H_{\mathrm{irr}}(\epsilon,B).$$
+
+Conjecture 1 is equivalent to
+
+$$\lim_{k\to\infty} \Delta_H(k,\epsilon,B)=0.$$
+
+Different operational domains may exhibit considerably different rates of convergence. Possible asymptotic models include
+
+$$\begin{aligned} \Delta_H(k)&=O(k^{-\alpha}), &&\alpha>0,\\[6pt] \Delta_H(k)&=O(e^{-\beta k}), &&\beta>0,\\[6pt] \Delta_H(k)&=O((\log k)^{-\nu}), &&\nu>0. \end{aligned}$$
+
+These correspond respectively to polynomial, exponential and logarithmic convergence bounds.
+
+There may also exist operational domains exhibiting threshold effects, where significant reductions in human attention become possible only after an autonomous system acquires a particular capability.
+
+Determining the convergence behaviour, establishing the irreducible lower bound and identifying the computational characteristics responsible for such thresholds are substantive open research problems.
+
+One mathematical difficulty is that autonomous capability is inherently multidimensional. The convergence rates proposed above depend on how we parameterize $k$. A rigorous treatment would therefore require an operationally meaningful capability measure before comparing convergence rates across systems.
+
+### 5.5 From the Human Attention Conjecture to Alert-Native Computing
+
+The Asymptotic Human Attention Conjecture concerns the quantity of compulsory human participation. The Alert-Native Computing Hypothesis additionally concerns the mode through which this participation occurs.
+
+We must establish a relationship between these two quantities.
+
+For a policy $\pi$, partition the total compulsory human attention into disjoint categories:
+
+$$H(\pi) = H_{\mathrm{poll}}(\pi) + H_{\mathrm{alert}}(\pi) + H_{\mathrm{gov}}(\pi),$$
+
+where
+
+- $H_{\mathrm{poll}}$ denotes attention consumed through human-initiated monitoring, dashboard inspection and routine information retrieval.
+- $H_{\mathrm{alert}}$ denotes attention consumed through system-initiated requests for human participation.
+- $H_{\mathrm{gov}}$ denotes attention consumed through other compulsory governance, administration, auditing and training activities.
+
+Define the **Alert-Native Interaction Ratio (ANIR)** as
+
+$$\operatorname{ANIR}(\pi) = \frac{ H_{\mathrm{alert}}(\pi) }{ H_{\mathrm{poll}}(\pi) + H_{\mathrm{alert}}(\pi) },$$
+
+provided that the denominator is strictly positive.
+
+By construction,
+
+$$0\leq\operatorname{ANIR}(\pi)\leq 1.$$
+
+A conventional dashboard-driven operational system would generally have a comparatively low value of ANIR. A fully alert-driven operational system, excluding independent governance activities, would have
+
+$$\operatorname{ANIR}(\pi)=1.$$
+
+Consider a sequence of asymptotically optimal policies $\Pi=(\pi_k)_{k\geq k_0}$ satisfying
+
+$$\pi_k\in\mathcal{F}_k(\epsilon,B)$$
+
+and
+
+$$H(\pi_k)-H^*(k,\epsilon,B) \longrightarrow 0.$$
+
+We can now state the architectural conjecture underlying the proposed evolution of human-computer interaction.
+
+#### Conjecture 3 (Asymptotically Alert-Native Interaction).
+
+For a sufficiently observable, verifiable and delegable operational domain, there exists a sequence of asymptotically optimal feasible policies $\Pi=(\pi_k)_{k\geq k_0}$ such that
+
+$$\boxed{ \lim_{k\to\infty} H_{\mathrm{poll}}(\pi_k)=0. }$$
+
+Furthermore, in domains where residual operational human participation remains necessary and can be reliably initiated by the system,
+
+$$\boxed{ \lim_{k\to\infty} \operatorname{ANIR}(\pi_k)=1. }$$
+
+The latter limit requires the ratio to remain defined for sufficiently large $k$. More precisely, it requires
+
+$$\frac{ H_{\mathrm{poll}}(\pi_k) }{ H_{\mathrm{poll}}(\pi_k) + H_{\mathrm{alert}}(\pi_k) } \longrightarrow 0.$$
+
+This relative convergence condition matters if both forms of human attention approach zero simultaneously.
+
+These conjectures provide the mathematical basis for the predicted decline in the operational necessity of conventional websites, dashboards and graphical applications. A dashboard that exists primarily to facilitate routine human-initiated inspection contributes to $H_{\mathrm{poll}}$. **As autonomous systems acquire the ability to perform the corresponding monitoring, interpretation and investigation activities, the compulsory use of such dashboards should progressively diminish.**
+
+Human-facing interfaces would increasingly be constructed around exceptional decision problems, authorization requests and voluntarily initiated investigations. The disappearance of compulsory dashboard interaction is therefore a separately testable consequence of the proposed computational architecture.
+
+### 5.6 Summary of Mathematical Results and Conjectures
+
+| Mathematical statement                | Expression                                                                    | Status                                           |
+| ------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------ |
+| Minimum Human Attention Problem       | $H^*=\inf_{\pi\in\mathcal{F}_k}H(\pi)$                                        | Definition                                       |
+| Capability monotonicity               | $H^*(k+1)\leq H^*(k)$                                                         | Proven under nested feasible policy sets         |
+| Risk monotonicity                     | $H^*(\epsilon_2)\leq H^*(\epsilon_1)\, \text{for}\, \epsilon_2\geq\epsilon_1$ | Proven                                           |
+| Budget monotonicity                   | $H^*(B_2)\leq H^*(B_1)\, \text{for}\, B_2\geq B_1$                            | Proven                                           |
+| Existence of an asymptotic limit      | $\lim_{k\to\infty}H^*(k)=H_\infty$                                            | Proven under monotonicity and finite feasibility |
+| Asymptotic Human Attention Conjecture | $H_\infty=H_{\mathrm{irr}}$                                                   | Open conjecture                                  |
+| Asymptotically Complete Delegation    | $H_\infty=0$                                                                  | Conditional conjecture                           |
+| Elimination of compulsory inspection  | $H_{\mathrm{poll}}\to 0$                                                      | Open conjecture                                  |
+| Alert-native interaction              | $\operatorname{ANIR}\to 1$                                                    | Open conjecture                                  |
+
+Arguments held fixed have been suppressed in the expressions above for notational brevity.
+
+**The central research problem is to characterize those classes of operational environments for which the proposed conjectures hold, determine their irreducible human attention requirements and establish the computational resources necessary to approach those requirements.**
+
+## 6. Learning When to Invoke a Human
+
+### 6.1 Human Intervention as a Decision-Theoretic Operation
+
+Consider a simplified decision problem in which an autonomous agent must decide whether to proceed independently or request human assistance.
+
+- Let $R_{a}(b)$ denote the expected loss associated with the best feasible autonomous action given belief state $b$.
+- Let $R_h(b)$ denote the expected loss after receiving human assistance. This quantity must account for the possibility of an incorrect human decision.
+- Let $C_h(b)$ denote the cost of invoking the human, expressed in units comparable with the operational loss. This includes cognitive effort, interruption, communication overhead and the consequences of delaying execution.
+
+Human intervention is justified whenever:
+
+$$  
+\boxed{  
+R_a(b)-R_h(b)>C_h(b)  
+}  
+$$
+
+The quantity on the left represents the expected reduction in operational loss attributable to human participation.
+
+*This gives us a decision-theoretic interpretation of an actionable alert.* The agent should invoke the human when the expected value of the intervention exceeds its cost, subject to mandatory governance and safety requirements.
+
+The formulation becomes particularly interesting when multiple alternatives are available. An agent might acquire additional information, invoke a more capable model, conduct another experiment, delegate the problem to a specialist agent or ask a human. Each alternative has an associated expected value and cost.
+
+The optimal policy must determine which source of additional information or decision-making capability is most appropriate for the current problem.
+
+### 6.2 Selective Prediction and Learning to Defer
+
+The problem has considerable overlap with selective prediction, abstention and learning to defer, which have been studied extensively in statistical learning theory [5, 6, 7]. 
+
+Let $X$ denote the information available to an agent for a particular decision. Let $f(X)$ denote its proposed autonomous decision. Introduce an acceptance function:
+
+$$  
+g(X)\in{0,1},  
+$$
+
+where $g(X) = 1$ indicates that the proposed decision may be executed autonomously.
+
+The autonomous coverage is
+
+$$  
+\mathcal{C}(g)=\Pr(g(X)=1).  
+$$
+
+Let $Y$ denote the eventual ground truth or verified outcome, and let L denote a suitable loss function.
+
+The selective risk is:
+
+$$
+\mathbb{E}  
+\left[  
+L(f(X),Y)\mid g(X)=1  
+\right].  
+$$
+
+A possible optimization objective is:
+
+$$  
+\max_g \mathcal{C}(g)  
+\quad  
+\text{subject to}  
+\quad  
+\mathcal{R}(f,g)\leq\epsilon.  
+$$
+
+An *improving* autonomous system should be able to increase its coverage while maintaining an acceptable level of selective risk.
+
+For general-purpose autonomous agents, this formulation must extend beyond individual predictions. Agents execute sequences of operations. Errors can propagate across intermediate decisions. Outcomes may become observable only after substantial delays. Some actions are irreversible, and certain events have low probabilities but exceptionally severe consequences. The loss function must therefore capture the consequences of entire workflows. Expected loss constraints may also need to be supplemented by tail-risk constraints, explicit safety invariants and limits on the probability of catastrophic outcomes.
+
+### 6.3 An Optimal Stopping Problem
+
+An agent can often continue investigating a problem before deciding whether human assistance is necessary. Suppose that additional observations progressively improve the agent's estimate of the underlying state. At each step, the agent may terminate its investigation and execute an action, continue acquiring information, request assistance or transition to a safe state. The decision involves trading off the expected value of additional information against computational cost and the consequences of delay. For time-sensitive workflows, the value of further investigation may decrease as an operational deadline approaches. *The escalation problem can consequently be formulated as an optimal stopping problem embedded within a sequential decision-making process.* This suggests a research direction beyond the conventional estimation of model confidence. An autonomous agent needs to estimate the value of continuing its own investigation, the value of invoking another computational process and the value of obtaining human assistance.
+
+*The ability to recognize when further autonomous reasoning has become uneconomical may eventually be as important as the ability to reason effectively.*
+
+## 7. Human Attention as a Distributed Computational Resource
+
+A modern organization may eventually operate thousands of persistent autonomous agents. Each agent independently pursues some delegated objective. Many of these agents may occasionally require the assistance of a comparatively small number of humans. Human attention becomes a finite, heterogeneous and dynamically available computational resource.
+
+Consider an organization operating $n$ autonomous agents. Let $\lambda_i$ denote the average rate at which agent $i$ generates requests for human intervention.
+
+The aggregate arrival rate is:
+
+$$  
+\Lambda=\sum_{i=1}^{n}\lambda_i.  
+$$
+
+Suppose that the mean time required to resolve an intervention request is $E[T]$, and that $m$ humans with comparable capabilities are available to process these requests.
+
+A simplified queueing model gives the utilization:
+
+$$  
+\rho=\frac{\Lambda\mathbb{E}[T]}{m}.  
+$$
+
+Under standard stationary, pooled-service assumptions, sustained stable operation requires $\rho < 1$.
+
+Real organizations will exhibit considerably more complex behaviour. Human expertise is heterogeneous. Decision-making authority is distributed. Some requests have strict deadlines, others can be postponed. Alert arrivals may be correlated, particularly when multiple agents observe the consequences of a common underlying failure.
+
+Consider a distributed system suffering a major infrastructure failure. Hundreds of agents might independently identify different consequences of the same failure and request human intervention. The underlying problem may require only one human decision. *An alert-native architecture must therefore support causal aggregation, deduplication and coordination across agents.* Furthermore, the collective value of human attention may depend on the current demand for that attention.
+
+Invoking a human during a period of low demand has a different opportunity cost from interrupting that same human while they are resolving a critical incident. The cost of human intervention becomes state-dependent.
+
+We can represent it as:
+
+$$  
+C_H(b,j,t,\mathcal{Q}_t),  
+$$
+
+where $b$ represents the operational belief state, $j$ identifies the human, $t$ denotes time and $\mathcal{Q}_t$ represents the set of pending intervention requests.
+
+The resulting optimization problem involves determining which requests should be escalated, which human should receive each request and when the interaction should occur. *This problem has substantial overlap with distributed resource allocation, scheduling theory, queueing theory and constrained reinforcement learning*. *It may eventually constitute an important research discipline in its own right: computational management of human attention.*
+
+## 8. What Constitutes an Alert?
+
+Contemporary notification systems generally communicate changes in state.
+
+- A server has exceeded a threshold. A transaction has failed. A document has changed. A sensor has detected an event.
+- In an alert-native architecture, most such notifications should initially be consumed by autonomous computational processes.
+
+These processes can determine whether the observation is meaningful, investigate its cause, correlate it with other observations and attempt permitted remediation.
+
+A human-directed alert should normally contain the information required to make a particular decision. This includes the delegated objective, the observed condition, supporting evidence, the operations already attempted, the remaining feasible actions, the consequences of those actions and the reason human participation is required.
+
+Where appropriate, the alert should communicate the response deadline and the behaviour of the autonomous system if no response is received. The human should be able to make a decision without independently reconstructing the entire history of the problem.
+
+This distinction allows us to identify several types of human-directed interactions.
+
+- An intervention request occurs when a problem requires human expertise.
+- An authorization request occurs when an otherwise feasible operation exceeds delegated authority.
+- An informational alert communicates a consequential discovery or a development that the human would want to know about.
+- A governance alert communicates a failure of the system's ability to operate within its prescribed guarantees.
+
+Informational alerts have a slightly different decision-theoretic interpretation. Their value may arise from satisfying human information preferences even when no immediate operational action follows. The system must therefore maintain a model of the human's objectives, responsibilities and informational preferences.
+
+This model needs to remain inspectable and modifiable by the human.
+
+## 9. A Case Study: Autonomous Video Surveillance
+
+Large-scale video surveillance provides an interesting application of the Alert-Native Computing Hypothesis. The operational environment is continuous, asynchronous, partially observable and characterized by an enormous volume of information. The frequency of consequential incidents is often several orders of magnitude smaller than the frequency of observations.
+
+Consider a conventional Video Management System (VMS) managing thousands of cameras distributed across an urban environment or industrial facility. Operators are provided with live video feeds, recording timelines, geographical interfaces, camera health dashboards, search facilities and event notifications. The operator is implicitly responsible for discovering which portions of the available information are relevant. Even when conventional computer vision analytics are available, the operator may receive substantial numbers of candidate events requiring interpretation and verification.
+
+A more autonomous architecture could alter this division of computational responsibilities.
+
+### 9.1 Perception and Semantic Interpretation
+
+Let $V_i(t)$ denote the video stream generated by camera $i$ at time $t$.
+
+A perception system transforms video observations into structured representations:
+$$  
+z_i(t)=\Phi_i(V_i(t-\Delta:t)).  
+$$
+The function $\Phi_i$ represents one or more computer vision models, temporal processing algorithms and tracking systems operating over an observation interval of duration $\Delta$. The resulting representation $z_i(t)$ may contain information about detected objects, trajectories, spatial relationships, activities, timestamps and associated uncertainty estimates. These observations are stored in a machine-consumable semantic representation.
+
+An agent can subsequently reason across cameras, observation intervals and other available sensor modalities. The underlying computational representation must retain evidence provenance. An observation should remain associated with the corresponding sensor, acquisition time, processing model and source evidence.
+
+### 9.2 Standing Surveillance Objectives
+
+A human can specify persistent objectives for the surveillance system. Examples include maintaining camera availability, verifying recording integrity, investigating suspected safety incidents, identifying operational anomalies and reporting specified classes of consequential events.
+
+Each objective is associated with an explicit policy governing information access, autonomous actions, escalation requirements and permissible data retention. The system continuously evaluates the available observations against these objectives. When an observation appears relevant, the agent initiates an investigation.
+
+Suppose a computer vision system detects a possible obstruction in an industrial access corridor. The initial observation may be ambiguous. The agent can examine adjacent camera views, retrieve previous observations, evaluate the persistence of the obstruction, correlate the event with maintenance schedules and acquire additional evidence. If the observations establish that an authorized maintenance activity is taking place, the agent records the outcome and terminates the investigation.
+
+If the obstruction presents an unresolved operational hazard, the agent constructs an alert containing the relevant video clips, location, duration, available evidence, estimated consequences and recommended response. A human operator receives the investigation result together with the information required to act.
+
+Routine observation, evidence retrieval and preliminary investigation occur autonomously.
+
+### 9.3 Hierarchical Processing and Escalation
+
+A possible computational architecture consists of several levels.
+
+- **Level 0: Perception.** Cameras, sensors and computer vision models produce structured observations.
+- **Level 1: Semantic interpretation.** Temporal aggregation and contextual reasoning transform observations into candidate events.
+- **Level 2: Autonomous investigation.** Agents retrieve supporting evidence, evaluate competing explanations, correlate observations and acquire additional information.
+- **Level 3: Authorized resolution.** The system executes permitted operations, verifies their consequences and records the outcome.
+- **Level 4: Human escalation.** The system requests intervention when uncertainty, risk, authority constraints or informational preferences justify human participation.
+
+The architecture progressively transforms high-volume sensory observations into a comparatively small number of actionable human interactions. The distinction between a model prediction, a verified observation, a candidate event and a consequential incident must be maintained throughout the pipeline.
+
+For example, a computer vision model may estimate the probability that an observation belongs to a particular event class. That probability alone is insufficient for determining whether an alert should be sent.
+
+The escalation decision also depends on the consequences of the event, the reliability of available evidence, the value of acquiring additional information, the urgency of intervention and applicable legal or organizational policies.
+
+### 9.4 A Simplified Mathematical Model
+
+Suppose the system processes $N$ candidate events daily. Let $p$ denote the proportion of events that can be safely resolved autonomously. Let $\tau_\beta$ represent the mean amount of human attention required to process an event under the conventional workflow.
+
+The baseline daily human attention requirement is:
+
+$$  
+H_b=N\tau_b.  
+$$
+
+Let $\tau_h$ represent the mean human attention required to resolve an escalated event. Let $G$ represent the additional daily human attention required for auditing, governance, supervision and maintenance.
+
+Under the alert-native architecture:
+
+$$  
+H_a=N(1-p)\tau_h+G.  
+$$
+
+Define the Human Attention Reduction (HAR) as:
+$$
+1-\frac{H_a}{H_b}.  
+$$
+
+Substituting the preceding expressions:
+
+$$
+1-(1-p)\frac{\tau_h}{\tau_b}  
+-\frac{G}{N\tau_b}.  
+$$
+
+This gives a useful condition for the alert-native system to reduce human attention:
+
+$$  
+p>  
+1-\frac{\tau_b}{\tau_h}  
++\frac{G}{N\tau_h}.  
+$$
+
+The condition demonstrates that substantial autonomous coverage may be necessary when escalated problems are significantly more difficult than ordinary problems.
+
+For illustration, consider the following hypothetical operational parameters:
+
+- 10,000 candidate events per day.
+- One minute of conventional human review per event.
+- 98% autonomous resolution.
+- Three minutes of human attention per escalated event.
+- Eight additional human hours per day for governance and auditing.
+
+The conventional workflow requires approximately 166.7 human hours per day.
+
+The alert-native workflow generates 200 human escalations, requiring ten hours of review. Including the governance overhead, the total becomes 18 human hours per day.
+
+The corresponding Human Attention Reduction is approximately 89.2%.
+
+*These figures are illustrative. Operationally equivalent outcomes, acceptable risk and reasonable computational expenditure are assumptions of the comparison. The figures do not establish that the specified autonomous coverage is achievable in a deployed surveillance system.*
+
+The substantive engineering problem is achieving a high value of $p$ while controlling the frequency and consequences of incorrect autonomous resolutions. For surveillance systems, additional requirements include privacy, proportionality, evidentiary integrity, access control and mandatory human authorization for consequential decisions.
+
+## 10. The Fundamental Problem of Silent Failure
+
+An alert-native system depends on its ability to recognize conditions that require attention. Suppose the system encounters a consequential failure that it cannot observe or identify. The human may remain unaware of this failure indefinitely because the mechanism responsible for identifying the failure is itself inadequate.
+
+This leads to a fundamental limitation that can be formalized using statistical decision theory. Consider two hypotheses:
+
+$H_0$: The operational system is functioning correctly.
+$H_1$: A consequential failure has occurred.
+
+Let $P_0$ and $P_1$ denote the probability distributions over the observations available to the agent under these respective hypotheses. Suppose the two hypotheses have equal prior probabilities. The minimum achievable probability of classification error is:
+
+$$
+\frac{1-\operatorname{TV}(P_0,P_1)}{2},  
+$$
+
+where $\text{TV}$ denotes the total variation distance between the two probability distributions.
+
+If $P_0 = P_1$, then:
+
+$$  
+P_e^*=\frac{1}{2}.  
+$$
+
+The available observations contain no discriminative information about the two hypotheses. An arbitrarily capable reasoning system operating exclusively on these observations cannot reliably determine whether the failure has occurred.
+
+**This establishes an observability constraint on alert-native computing.** Reliable autonomy requires sufficient instrumentation, independent observations and verification mechanisms.
+
+Consider the surveillance example, again. A camera may continue transmitting video while its field of view has become obstructed. Network availability alone cannot establish the operational integrity of the surveillance function. Similarly, a perception model may silently degrade because of changes in environmental conditions. Successful execution of the model establishes little about the correctness of its predictions.
+
+The autonomous system requires mechanisms for detecting these conditions. Independent health attestations, external monitoring, statistical auditing, distribution-shift detection and redundant observations become important architectural components. The system should additionally expose uncertainty about its own ability to observe and verify the operational environment.
+
+*The absence of alerts becomes meaningful only to the extent that the mechanisms responsible for producing alerts have established detection guarantees.*
+
+## 11. The Ironies of Automation
+
+Human factors research has examined the consequences of increasing automation for several decades. In her 1983 paper, _Ironies of Automation_, Lisanne Bainbridge identified difficulties arising when automated systems leave humans responsible for exceptional circumstances that automation cannot handle [1]. Endsley and Kiris subsequently studied the out-of-the-loop performance problem, including the deterioration of situational awareness and the difficulties humans experience when resuming control after automation failures [2].
+
+These problems become particularly relevant when autonomous agents manage complex operational environments over extended periods.
+
+Consider a human responsible for supervising a system that has operated autonomously for several months. A sudden failure may require that human to understand a complicated operational history involving numerous decisions, dependencies and environmental changes. The human's ability to intervene effectively depends on whether the system can reconstruct and communicate the relevant context. This suggests that the quality of an alert must be evaluated partly through the subsequent performance of the human receiving it. An alert containing technically correct information may still be inadequate if the human cannot understand its significance within the available response time.
+
+For safety-critical domains, contextual reconstruction may be insufficient. Periodic training, simulation exercises, mandatory reviews and independent supervision may remain necessary to preserve human competence. These activities contribute to the irreducible human attention term introduced earlier.
+
+There may also be a fundamental trade-off between minimizing ordinary human involvement and maintaining the ability of humans to recover from unexpected failures. Characterizing this trade-off is an important component of the Minimum Human Attention Problem.
+
+## 12. The Future of Dashboards
+
+A dashboard can be considered a projection of the underlying state of a computational environment.
+
+Let $s_t$ represent the current state. A conventional dashboard produces some representation:
+$$  
+D_t=F(s_t).  
+$$
+
+The projection $F$ is largely determined during the design of the software.
+
+Frontend engineers decide which information to display, how to aggregate it, how to organize navigation and which operations the user might wish to perform. Much of this engineering effort involves anticipating future information requirements.
+
+*A sufficiently capable autonomous system could construct the representation dynamically.*
+
+Let $q$ represent the current information requirement, $r$ denote the role and authority of the requesting human, and $c$ represent the operational context.
+
+The corresponding representation becomes:
+
+$$  
+D_t=F(s_t,q,r,c).  
+$$
+
+The system may generate charts, interactive geographical representation, reports, video montage, diagnostic environment or an entire task-specific graphical application.
+
+The representation exists for the duration of the corresponding task.
+
+Consider the surveillance example again. An operator receiving an incident alert may require a synchronized multi-camera playback environment, a map showing relevant observations and a temporal reconstruction of the incident. The system can compose this interface specifically for the investigation.
+
+A different incident may require an entirely different presentation.
+
+This suggests that a considerable proportion of contemporary dashboards could evolve into ephemeral, dynamically generated computational artefacts.  *Reliable generative interfaces will require formal semantic data models, validated queries, deterministic computations, access-control mechanisms and trustworthy visualization primitives.*
+
+*The presentation layer may become increasingly dynamic while the underlying semantic and computational infrastructure becomes more rigorously specified.*
+
+## 13. The Architecture of Alert-Native Software
+
+An alert-native software system requires a particular decomposition of computational responsibilities.
+
+- At the foundation lies a machine-consumable representation of the operational domain. This encompasses data models, semantic relationships, available operations, events, state transitions and their associated constraints.
+- Above this resides a persistent autonomous execution environment responsible for planning, scheduling, information acquisition, maintaining operational state and invoking computational tools.
+- A separate authorization mechanism determines which operations the agent is permitted to execute.
+- A verification mechanism evaluates whether the consequences of these operations satisfy the delegated objectives.
+- An independent monitoring mechanism examines the operational integrity of the overall system, including the availability and correctness of the escalation mechanisms.
+- The escalation subsystem determines when human participation is justified and routes the corresponding request to the appropriate individual.
+- The human-facing interface facilitates voluntary investigation, changes to objectives, authorization, governance and exceptional control.
+
+Several established software engineering mechanisms become particularly important.
+
+- Application Programming Interfaces (APIs) provide machine-consumable operations.
+- Event-driven architectures allow agents to respond to changes in the operational environment.
+- Durable workflow engines preserve execution state across interruptions and failures. 
+- Transactional mechanisms, idempotency and compensating operations support reliable execution.
+- Protocols such as the Model Context Protocol (MCP) facilitate access to computational tools and resources.
+
+The agent's reasoning capability must be separated from its operational authority. Authorization constraints should be enforced independently of the reasoning model. Likewise, the verification of consequential operations should depend on sufficiently independent mechanisms.
+
+A system that uses the same potentially unreliable reasoning process to generate an action, authorize the action, verify its correctness and decide whether a failure should be reported has a considerable correlated-failure problem.
+
+The reduction of human-facing software therefore increases the importance of several underlying software engineering disciplines, particularly distributed systems, formal verification, security, observability, semantics and reliability engineering.
+
+## 14. The Economics of Human Attention
+
+Much of the contemporary Software as a Service (SaaS) industry is organized around human users. Software is frequently sold through per-user subscriptions. Considerable resources are devoted to onboarding, feature discovery, interface design, user engagement and retention.
+
+As autonomous agents become the principal operators of certain software systems, the corresponding economic model may change. An autonomous computational system might perform millions of operations while requiring only a handful of human interactions. The frequency with which a customer visits a website becomes a questionable measure of product value.
+
+Consider a simplified total economic cost function:
+
+$$  
+J(\pi)=w_HH(\pi)+C(\pi)+R(\pi),  
+$$
+
+where $W_h$ represents the economic valuation of human attention, $H(\pi)$ denotes human attention consumption, $C(\pi)$ denotes computational and operational expenditure, and $R(\pi)$ represents the expected monetized operational loss. All terms are expressed over a common time horizon. The economically preferable policy minimizes $J(\pi)$, subject to mandatory operational and governance constraints. This formulation acknowledges that increased autonomy may require additional computational expenditure.
+
+An organization may find it economically preferable to consume a substantial amount of machine computation if doing so reduces a larger expenditure of scarce human expertise. Conversely, certain simple workflows may remain cheaper and more reliable when performed directly by humans or conventional deterministic software. The economically optimal level of autonomy is domain-dependent. Potential commercial metrics for future software products include verified outcomes, completed workflows, delegated responsibilities, operational availability and avoided human attention.
+
+*The per-human-seat subscription model may become progressively less appropriate for software whose principal consumers are autonomous agents.*
+
+## 15. Making the Hypothesis Falsifiable
+
+The Alert-Native Computing Hypothesis is ultimately an empirical hypothesis. The mathematical monotonicity result establishes a property of an idealized optimization problem under explicit assumptions. *It does not establish that actual autonomous systems will achieve the predicted behaviour.*
+
+Consider a collection of comparable operational workflows implemented using conventional graphical applications, interactive artificial intelligence assistants and persistent autonomous agents with exception-driven human participation. These implementations should be evaluated under equivalent operational objectives, environmental conditions, workloads, computational budgets and safety requirements.
+
+*The primary experimental quantity is compulsory human attention per verified operational outcome.*
+
+For an evaluation interval $T$, define, the $\eta_H$ to be the **expected compulsory human attention consumed per verified operational outcome**:
+
+$$\eta_{H} = 
+\frac{  
+\mathbb{E}[H_T]  
+}{  
+\mathbb{E}[N_T^{\mathrm{verified}}]  
+},  
+$$
+
+where $H_t$ represents the total compulsory human attention consumed during the interval, and $N_T^{\mathrm{verified}}$ denotes the number of successfully completed and verified operational outcomes. This quantity can be measured using human minutes per verified outcome.
+
+Additional measurements should include autonomous coverage, operational loss, missed consequential exceptions, alert precision, decision latency, recovery performance, computational expenditure and the amount of effort consumed by auditing and governance. 
+
+The central prediction is that $\eta_H$ will decrease as effective autonomous capability increases, subject to fixed operational risk and comparable task complexity.
+
+A separate prediction concerns the mode of human interaction.
+
+Let $H_p$ denote compulsory human attention consumed through periodic, human-initiated inspection. Let $H_e$ denote attention consumed through system-initiated escalation. Let $H_o$ denote other compulsory human activities, such as policy administration.
+
+Then we can define the **fraction of total compulsory human attention consumed through system-initiated alerts and escalations**:
+
+$$
+\alpha = \frac{H_e}{H_p+H_e+H_o},  
+$$
+
+whenever the denominator is positive.
+
+The interface hypothesis predicts that $H_p$ will progressively decline and that system-initiated escalation will account for an increasing proportion of remaining operational interactions in domains amenable to such escalation. This prediction must be evaluated separately from the reduction in total human attention.
+
+The hypothesis would be weakened if reductions in routine interaction were consistently offset by increases in supervision, policy maintenance, auditing, cognitive overload, missed incidents or recovery from autonomous failures. It would also be weakened if conventional human-operated applications continued to achieve superior operational outcomes at equivalent total cost and risk despite substantial improvements in autonomous capability.
+
+The experimental design must account for the possibility that missed events remain undiscovered. Independent ground-truth collection, randomized audits, controlled fault injection and sufficiently long evaluation intervals will be necessary.
+
+The complete human cost of operating the system must be measured, including costs that have migrated into activities less visible than ordinary interface usage.
+
+## 16. An Emerging Research Programme
+
+The Alert-Native Computing Hypothesis gives rise to several related research problems.
+
+### 16.1 Bounds on Necessary Human Attention
+
+> *Can we establish nontrivial lower bounds on compulsory human attention for a given operational environment?*
+
+These bounds may depend on observability, task complexity, human authority requirements, the availability of independent verification mechanisms and the computational resources available to autonomous agents.
+
+> *Under what conditions does the Asymptotic Human Attention Conjecture hold?*
+
+> *Can we characterize the convergence rate of $H^*(k, \epsilon, B)$ towards its irreducible minimum?*
+
+A theoretical treatment may draw from statistical decision theory, information theory, computational complexity and constrained sequential decision-making.
+
+### 16.2 Learning Optimal Human Invocation Policies
+
+> *Can an autonomous system learn when obtaining human assistance has greater expected value than continuing its own computation?*
+
+The problem involves uncertainty estimation, value of information, selective prediction, learning to defer and optimal stopping.
+
+An important difficulty is the scarcity of counterfactual data. When an agent requests human assistance, we may never observe what would have happened had it proceeded autonomously. Similarly, when it proceeds autonomously, we may never observe whether a human would have achieved a better outcome.
+
+*Learning reliable escalation policies consequently requires careful experimental design and potentially causal inference.*
+
+### 16.3 Human Attention Scheduling in Multi-Agent Systems
+
+> *How should multiple agents coordinate their requests for a finite pool of humans possessing heterogeneous capabilities and authority?*
+
+The optimization objective must account for urgency, expected operational consequences, human availability, fatigue, expertise, context-switching costs and dependencies between intervention requests.
+
+There may be useful analogies with heterogeneous task scheduling in High-Performance Computing (HPC), although human service times and decision quality exhibit additional complexities.
+
+### 16.4 The Observability Limits of Autonomous Systems
+
+> *What classes of operational failures can be detected using the observations available to an autonomous agent?*
+
+> *What additional instrumentation is required to establish specified detection guarantees?*
+
+> *Can the system determine when it has become incapable of verifying its own operational integrity?*
+
+This problem connects alert-native computing with statistical hypothesis testing, observability theory, fault detection, adversarial robustness and distributed systems.
+
+### 16.5 Maintaining Human Recoverability
+
+> *How much routine human involvement is necessary to preserve the ability to intervene effectively during exceptional circumstances?*
+
+> *Can dynamically generated contextual explanations, operational simulations and periodic training preserve human competence with minimal attention expenditure?*
+
+A complete theory of autonomous operation must incorporate the changing capabilities of the supervising humans themselves.
+
+### 16.6 Trustworthy Ephemeral Interfaces
+
+> *Can an autonomous system dynamically generate task-specific interfaces that are semantically correct, authorized, reproducible and suitable for consequential decision-making?*
+
+> *What should be the formal relationship between a dynamically generated interface, the underlying operational state and the computational procedures used to produce it?*
+
+This problem may require combining formal semantics, human-computer interaction, information visualization and verified software generation.
+
+### 16.7 The Complexity of Delegation
+
+Some operational problems may inherently require substantial human involvement because their objectives are ambiguous, their outcomes are difficult to verify or their underlying preferences cannot be inferred reliably.
+
+> *Can we define a measure of delegability for computational workflows?*
+
+Such a measure might characterize the amount of human information, authority and judgment required to specify an objective and establish that it has been satisfactorily achieved. This would provide a more fundamental basis for determining which classes of software are suitable for alert-native architectures.
+
+## 17. Software Beyond the Human-Facing Application
+
+I expect a considerable class of future software systems to consist primarily of persistent computational services, semantic domain models, autonomous agents and mechanisms for governing their behaviour. Human-facing applications may increasingly be constructed dynamically whenever human participation becomes useful.
+
+A human specifies standing objectives, receives consequential alerts, authorizes exceptional operations and voluntarily investigates particular aspects of the computational environment. The primary operational interface becomes the mechanism through which computational systems invoke human participation. *The conventional application, consisting of predefined pages, navigation structures, menus and dashboards, may progressively cease to be the principal unit around which enterprise software is designed.* Instead, software engineering may increasingly concern the specification, execution, verification and governance of computational responsibilities delegated to autonomous systems.
+
+There will remain important domains in which direct manipulation, sustained human participation or conventional visual interfaces provide intrinsic value. Creative activities, exploratory scientific investigations, educational experiences and certain safety-critical operations are obvious examples.
+
+The hypothesis concerns the necessity of human involvement in the routine operation of computational systems. For anyone designing enterprise software today, I would pose the following question:
+
+> **What proportion of the human interactions currently required by this software would remain necessary if its computational capabilities could be autonomously invoked, composed and verified by an intelligent agent?**
+
+For a sufficiently large class of software products, the answer may eventually be a very small number.
+## References and Further Reading
+
+1. Bainbridge, L. (1983). [Ironies of Automation](https://doi.org/10.1016/0005-1098\(83\)90046-8). Automatica, 19(6), 775–779.
+2. Endsley, M. R., and Kiris, E. O. (1995). [The Out-of-the-Loop Performance Problem and Level of Control in Automation](https://doi.org/10.1518/001872095779064555). Human Factors, 37(2), 381–394.
+3. Horvitz, E. (1999). [Principles of Mixed-Initiative User Interfaces](https://doi.org/10.1145/302979.303030). Proceedings of the ACM Conference on Human Factors in Computing Systems.
+4. Beyer, B., Jones, C., Petoff, J., and Murphy, N. R. (Eds.) (2016). [Site Reliability Engineering: Monitoring Distributed Systems](https://sre.google/sre-book/monitoring-distributed-systems/). O'Reilly Media.
+5. Geifman, Y., and El-Yaniv, R. (2017). [Selective Classification for Deep Neural Networks](https://arxiv.org/abs/1705.08500). Advances in Neural Information Processing Systems.
+6. Geifman, Y., and El-Yaniv, R. (2019). [SelectiveNet: A Deep Neural Network with an Integrated Reject Option](https://proceedings.mlr.press/v97/geifman19a.html). International Conference on Machine Learning.
+7. Mozannar, H., and Sontag, D. (2020). [Consistent Estimators for Learning to Defer to an Expert](https://proceedings.mlr.press/v119/mozannar20b.html). International Conference on Machine Learning.
+8. Google. [AI Engineering for Reliable Operations](https://sre.google/resources/practices-and-processes/ai-engineering-reliable-operations/). An example of autonomous investigation and contextual enrichment of operational alerts.
