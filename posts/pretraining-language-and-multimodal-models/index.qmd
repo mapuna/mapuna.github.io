@@ -1,0 +1,105 @@
+---
+title: "Pretraining Language and Multimodal Models"
+description: >
+  A book and companion codebase on pretraining language and multimodal models
+  from 350 million to three trillion parameters, released as a PDF and source
+  repository.
+author: "Anupam Gupta"
+date: "2026-12-28"
+categories: [llm, multimodal-ai, machine-learning, systems, information-theory]
+image: cover.webp
+image-alt: "Cover page of Pretraining Language and Multimodal Models by Anupam Gupta."
+resources:
+  - pretraining-book.pdf
+---
+
+I have finished a working edition of a book I have been writing on pretraining,
+*Pretraining Language and Multimodal Models: From a Few Hundred Million to a Few
+Trillion Parameters*. I am releasing the [PDF directly on this
+blog](pretraining-book.pdf) (Version 2.2.1, 382 pages) together with the [LaTeX
+sources, Python programs, and experimental records on
+GitHub](https://github.com/mapuna/pretraining-book) ([Release
+v2.2.1](https://github.com/mapuna/pretraining-book/releases/tag/v2.2.1)).
+
+![Cover page of *Pretraining Language and Multimodal Models*.](cover.webp){width="62%"}
+
+## One Question Through the Stack
+
+The preface opens outside a railway station in an unfamiliar city. Two buses are
+waiting, a route map shows bus `38` heading to the park and bus `41` heading to
+the lake, and a passenger asks which bus to take. When a model answers `38`, it
+could be reading the diagram in front of it, or it could be repeating a
+timetable it memorized from training text.
+
+Separating those two mechanisms turns out to pull in most of the design choices
+in a pretraining run: how raw crawls and media assets are deduplicated and
+grouped into families before splitting, how bytes and scripts are segmented into
+tokens, how attention and recurrent state layers route evidence across long
+contexts, how low-precision arithmetic and distributed collectives behave under
+cluster load, and how evaluation splits can reward a shortcut rule that never
+looks at the image.
+
+The manuscript grew out of my own notes trying to connect elementary
+probability, matrix calculus, and floating-point arithmetic to the engineering
+decisions scattered across papers, open training logs, and cluster post-mortems.
+My hope is that a fresh graduate joining a pretraining team can read from the
+first chapter without hidden steps, while someone running large jobs still finds
+the memory accounting, failure budgets, and recent literature useful in one
+place.
+
+## Scope and Companion Programs
+
+The current edition has 30 chapters and two appendices (56 figures and 397
+verified references through December 2026), organized into nine parts:
+
+- **Foundations and Data:** conditional entropy, exact backward derivatives, web
+  extraction, quality filtering, MinHash and suffix-array deduplication, DoReMi
+  and importance-weighted data mixtures, and a 48-entry public dataset catalog.
+- **Tokenization Across Scripts:** byte-level BPE, Unigram EM, UTF-8 boundary
+  hygiene, vocabulary scaling laws, Indic grapheme clusters, Chinese, Japanese,
+  and Korean segmentation, and layout-aware encoding for Egyptian hieroglyphs
+  and Maya glyph blocks.
+- **Architectures:** RMSNorm and residual scaling, RoPE context extension,
+  linear-state and Mamba-attention hybrids, multi-token prediction, weight-tied
+  looped transformers with survival exit gates, and fine-grained
+  Mixture-of-Experts routing, latent compression, and quantile or feedback load
+  control.
+- **Optimization and Systems:** AdamW and matrix-preconditioned optimizers such
+  as Muon, width transfer, QK-Clip, sparse upcycling, GPU HBM and Tensor Core
+  roofline bounds, FP8 and FP4 training, 5D parallelism across NVIDIA and AMD
+  clusters, checkpointing reliability, and silent numerical or hardware faults.
+- **Multimodal, Scaling, Evaluation, and Post-Training:** native-resolution
+  vision encoders, discrete and flow-matching visual generation, speech codecs,
+  compute and over-training scaling laws, disaggregated MoE and looped-model
+  serving, continued pretraining with margin-ratio replay, early-signal cloze
+  evaluation, and the interface to mid-training reasoning, DPO, GRPO/DAPO, MoE
+  routing replay, and cross-tokenizer on-policy distillation.
+
+Every small experiment and mathematical claim that can be checked quickly on a
+CPU has a runnable script under `code/` (`make check`). Those programs test
+rank-priority BPE, Unigram EM, Newton-Schulz quintic orthogonalization, exact
+quantile router balancing, looped survival-gate Gibbs equilibria, tensor-parallel
+seed rank collapse, the compositional withheld-drawing experiment
+(`code/edition.py`), and an eight-seed paired batch-size experiment
+(`code/trial.py` and `code/evidence.py`) trained on a frozen byte archive of
+earlier chapters.
+
+## Writing, Verification, and License
+
+I wrote the chapters and the accompanying programs, and used Gemini models for
+web searches, collecting resources and public technical reports, and verifying
+the code, calculations, and chapters that I wrote.
+
+I am hosting the PDF here on the blog and publishing the source archive through
+GitHub Releases. The book and its code are released under the [MIT + No Capture 
+License (`MITNC-1.1`)](https://github.com/the-shop/mitnc). That license permits 
+free academic and commercial use, modification, and redistribution, while 
+reserving text-and-data-mining rights against closed capture and keeping the prose, 
+build scripts, and experimental data under one consistent set of terms.
+
+**A 382-page manuscript covering a fast-moving area will inevitably have rough
+edges, cleaner proofs I missed, or papers that deserve sharper treatment. If you
+find an error in a derivation, a bug in a script, or a missing reference, please
+open an issue on
+[github.com/mapuna/pretraining-book](https://github.com/mapuna/pretraining-book)
+or send me a note.**
