@@ -1,0 +1,245 @@
+---
+title: "Agentic Payments and the Privilege of Spending Other People's Money"
+description: "I would like an AI agent to do most of the work involved in buying something. I am trying to figure out when I should let the bugger spend my money."
+author: "Anupam Gupta"
+date: "2026-12-29"
+categories: [llm, systems, ai-safety, human-computer-interface]
+---
+
+## The Provocation
+
+A fellow I spoke to recently told me, with considerable pride, about a voice-enabled agentic payment system he had helped build.
+
+I asked him why anybody would need agentic payments in the first place.
+
+Apparently, it was *cool*.
+
+Well...
+
+I find a great many things in science and engineering exceedingly cool. I have spent a considerable amount of my life studying subjects whose immediate commercial utility I would be hard-pressed to establish. I would therefore be the last person to chastise somebody for undertaking a technically interesting exercise purely for the intellectual gratification derived from it.
+
+I would, however, be a little concerned if, in the process of deriving this intellectual gratification, the fellow needed access to my bank account.
+
+After our conversation, it occurred to me that I ought to make an attempt to answer my own question. My first reaction was, *why the fuck would anybody need this?!*
+
+## Voice-Enabled Payments and Financial Discretion
+
+I can think of several reasons why somebody would want to operate a banking application using voice commands. Consider a person who has difficulty using a touchscreen. What earthly purpose would it serve to let her dictate the particulars of a transaction and then insist that she use the very same touchscreen to verify the particulars and authorize the payment?
+
+Suppose I tell my banking application:
+
+> Pay ₹5,000 to Ramesh.
+
+I have decided how much to pay and whom to pay. If I have three fellows called Ramesh in my list of beneficiaries, I would appreciate being asked which of them I have in mind. I can tell the application that as well.
+
+Now imagine that you are sitting next to me and I am explaining to you that all I have to do to pay Ramesh is to say, “Pay ₹5,000 to Ramesh.” If Ramesh receives ₹5,000 every time I explain to somebody how the application works, I can understand his enthusiasm for the technology.
+
+The speech recognition software could have transcribed my instruction verbatim and identified me correctly as the speaker. I was talking to *you*. How does the application establish that I intended to authorize this particular transaction? We haven't even gotten around to considering what happens if somebody plays back a recording of an earlier instruction or synthesizes my voice.
+
+Now suppose I type the following instruction into the application:
+
+> Go through my correspondence with Ramesh, figure out how much I still owe him and pay him.
+
+I have dispensed with the microphone and delegated a fair amount of financial discretion to the software. I would be particularly interested in finding out how it proposes to resolve a difference of opinion between Ramesh and me on the subject of my indebtedness to him.
+
+It is this second application that interests me. How much of the work can I delegate to an agent before I have to let it spend my money?
+
+I can understand why I would want an AI agent to go through the data sheets of several hundred image sensors, correspond with their manufacturers, obtain quotations for the quantities I am interested in and find out which of the buggers will supply me with engineering samples in my lifetime. I would be delighted if it could do a reasonably good job of this.
+
+Having done all this, how much more of my time would it save by paying for the samples without consulting me?
+
+There is a small problem with my line of argument. A few weeks ago, I wrote a fairly long [blog post on alert-native computing](../the-disappearing-user-interface/index.qmd) in which I argued that, under certain conditions, the compulsory human attention required to accomplish a task should progressively decrease as our AI agents get better at their jobs.
+
+Now, suppose that I have given an agent access to a cluster of GPUs to carry out a series of experiments. Every time it launches a job on a rented GPU, it spends my money. I would be thoroughly pissed off if it woke me up at 3 a.m. to obtain my approval for the expenditure, particularly if I had stayed up till 2 a.m. explaining to it what experiments I wanted it to carry out!
+
+Why am I happy to let it spend my money in one case and reluctant to let it do so in the other?
+
+## The Point at Which I Incur an Expense
+
+Suppose I open an account with a cloud service provider, register my credit card and give my agent the credentials required to provision compute instances. I take all sorts of precautions to ensure that the agent never gets to see my credit card details. I even block its access to the billing console.
+
+How much of my money can it spend?
+
+That depends, among other things, on what it can provision, how long it can keep the instances running and what limits the service provider enforces on my account. My credit card could be lying in a locker in a bank for all the difference it makes to the cost of running the experiments.
+
+Consider a slightly different arrangement. I have negotiated credit terms of 30 days with a supplier. My agent can issue purchase orders that the supplier is contractually entitled to act on. The accounts department makes all the payments, subject to the usual approvals.
+
+If the agent orders a batch of printed circuit boards using an obsolete revision of the design files and the supplier manufactures them as ordered, what exactly do I propose to achieve by refusing to approve the payment 30 days later?
+
+In both cases, I would be interested in controlling the operation that *creates the financial obligation*. By the time somebody asks me to approve the payment, I may have very little discretion left in the matter.
+
+This observation considerably enlarges the class of software systems that I would have to examine if I were worried about an AI agent spending my money. It also makes me wonder about the utility of some of the security measures being advertised for agentic payments.
+
+## Some Use Cases
+
+I have been trying to figure out how much of the work in each of the following applications requires an AI agent, and at what stage I would want to delegate the authority to incur an expense to it.
+
+### The Electricity Bill
+
+If all I want is to have my electricity bill paid before the due date, I can set up a standing instruction. In India I can use UPI AutoPay for recurring payments to billers who support it. Where does an LLM come into the picture?
+
+Suppose, however, that the bill is abnormally high. I would like the agent to examine my consumption history, check whether the previous bills were based on estimated meter readings and work out how much I should have been charged under the applicable tariff. I may want it to file a complaint with the electricity distribution company.
+
+Would I like the agent to withhold payment till the dispute is resolved? That would depend, among other things, on whether the electricity distribution company shares the agent's views on the matter and how long I can do without electricity.
+
+### Concert Tickets
+
+One of the examples in [Google's announcement of the Agent Payments Protocol (AP2)](https://cloud.google.com/blog/products/ai-machine-learning/announcing-agents-to-payments-ap2-protocol) is that of an agent buying concert tickets the moment they go on sale.
+
+I can specify the concert, the number of tickets, the seating preferences and the maximum amount I am willing to pay, inclusive of all the miscellaneous charges that the ticketing agency develops a sudden interest in collecting at checkout.
+
+Why can't I register this request with the ticketing agency before the tickets go on sale?
+
+Suppose there are more requests than seats. The agency has to decide how to allocate the seats. It could conduct a lottery or process the requests in the order in which it received them. If it insists on making everybody turn up at 10 a.m. on a Sunday and compete for the tickets, I can see why *I* would want a bot.
+
+Now give everybody a bot.
+
+I am curious to know how much computational effort we are willing to expend to arrive at an allocation of seats that the agency could have computed from the requests it had received by 9:59 a.m.
+
+### Air Travel
+
+Suppose I have a meeting in Bengaluru at 10 a.m. and would like to fly in the previous evening. The agent finds me a flight well within my budget. I am about to authorize the purchase when I notice that, for a little extra money, I can take an earlier flight and have dinner with a friend I haven't met in several years.
+
+I had no intention of meeting the chap when I asked the agent to look for flights. In fact, it occurred to me that I could meet him *when I saw the timings of the flights*.
+
+What information did I omit to supply in my prompt?
+
+I find the implicit assumption that I have a well-defined set of preferences, which a sufficiently intelligent agent should be able to elicit from me, rather amusing. On occasion, I discover what I want in the process of examining the alternatives. I would like the agent to reduce the cost of examining them.
+
+Now suppose my flight is canceled, I am in the air on the preceding leg of the journey and the airline is willing to hold a seat on an alternative flight for a few minutes. I would be happy to let the agent confirm the booking at an additional cost I have specified in advance. The alternative to delegation in this case may be to miss the meeting altogether.
+
+I can enter my UPI PIN in a few seconds in either case, provided you can get hold of me. In the second case, you can't.
+
+### Compute Procurement
+
+Let us rent eight GPUs. Provider A charges ₹120 per GPU-hour and provider B charges ₹95. Assume, for the sake of this example, that both bill for the exact duration of the job and that I incur no other charges.
+
+My distributed training job takes six hours on A's cluster and eight hours on B's. I pay A ₹5,760 or B ₹6,080. The chap who charges me ₹120 per GPU-hour saves me ₹320 and gets me the results two hours earlier.
+
+The interesting problem here is to estimate how long *my job* will take on each cluster before committing to either. Even if the GPUs are identical, the interconnect topology and the performance of the storage subsystem may make a considerable difference. I may have to pay both providers to run a few short experiments to arrive at a useful estimate.
+
+I can specify a budget for these experiments. I can also insist that the training data stay within a specified set of facilities. Subject to these restrictions, I see considerable merit in letting the software decide where to run the job and when to abandon an unpromising experiment. A scheduler can make much of this decision if I have the performance data. An agent that can investigate why a particular configuration performs poorly and devise the next experiment would be useful to me.
+
+Incidentally, if I give the agent a budget of ₹6,000, I would like to know what happens at the end of the sixth hour on B's cluster when it becomes apparent that another two hours will be required. I have ₹1,440 left and need ₹1,520. Do I want to abandon an experiment on which I have spent ₹4,560 for want of another ₹80? Will the software save a checkpoint? Can I resume the job elsewhere? How much will it cost me to move the checkpoint? I would be considerably more interested in the answers to these questions than in a demonstration of the agent's ability to pay ₹6,000.
+
+### A Research Agent with a Petty Cash Account
+
+Suppose an agent investigating a problem stumbles upon a data set whose existence neither of us was aware of when I assigned it the task. The publisher charges a small amount for each query. The result of one query determines whether it is worth making another and, if so, which data set to query next.
+
+This is one application for which I would like to have a reasonably general mechanism for making small payments. I have no desire to open an account with every publisher who has a few useful observations to sell me. Nor do I want to be consulted every time the agent needs to spend a few paise.
+
+A protocol such as [x402](https://docs.x402.org/introduction) allows an HTTP server to respond to a request with `402 Payment Required` and specify the terms of payment. A client that agrees to the terms can retry the request with the requisite payment information. An ordinary HTTP client equipped with a payment library can do this. What interests me about the agent is its ability to discover a use for a service that I had no reason to program the client to look for.
+
+I would give it a small, non-replenishing allowance for the investigation.
+
+Now let us put me on the other side of this transaction. I sell access to a data set. I get to write the description of the data set that your agent reads to determine its relevance. I also get paid every time the agent asks me a question.
+
+How would you like me to structure my responses? Would you prefer that I return all the relevant observations in the first response, or would you like a few interesting leads to pursue at the end of each response?
+
+Your agent has to estimate the value of the next query, largely on the basis of information supplied by the chap who will be paid for it.
+
+I have another reservation. Suppose I am looking for suppliers of components for a product under development. A reasonably intelligent salesman who sees my queries for image sensors, lenses and optical filters may be able to make an educated guess about the specifications of the camera I am designing. I may be willing to lose the entire contents of the petty cash account. I would still like a say in who gets to see the queries.
+
+## The Authority to Pay a Bill
+
+A friendlier example, in which everybody concerned is honest, should suffice to illustrate a difficulty with spending limits.
+
+I authorize my agent to pay a particular vendor up to ₹50,000 a month. The vendor sends me a pro forma invoice for ₹20,000. I pay the entire amount in advance. He supplies the goods and sends me the tax invoice for ₹20,000. The agent pays him again.
+
+Which of the restrictions I imposed on the agent did it violate?
+
+I have paid ₹40,000 to the very chap I authorized it to pay, into the correct bank account. Both documents are genuine. The invoice numbers are different. Had I placed a second identical order and received a second consignment, I might well have owed him another ₹20,000.
+
+Somebody has to establish which purchase order the invoice pertains to, what was supplied against that order and how much of the amount due has already been paid. If the vendor made a partial delivery against one of several orders for identical components, I wish you luck figuring this out from the two PDFs in my mailbox.
+
+An accounts payable system can maintain this information. Where the records are incomplete, I would find an agent that reconciles the documents and identifies the discrepancy useful. I would be a little wary of allowing the same agent to resolve the discrepancy in the books and use the books as evidence that the payment is in order.
+
+Incidentally, [idempotency keys](https://docs.stripe.com/api/idempotent_requests) are useful if I submit a payment request, fail to receive a response and retry the request with the same key. In my example the software has independently arrived at the conclusion, on two separate occasions, that it owes the vendor ₹20,000. It can quite happily generate two different keys.
+
+### Evidence of Consent
+
+The [AP2 specification](https://ap2-protocol.org/ap2/specification/) makes a useful distinction between a transaction in which I am present to approve the checkout and one in which I authorize the agent to act in my absence. In the latter case I can approve constraints in advance. A verifier can subsequently check the transaction against the constraints in the mandate.
+
+Suppose a vendor claims I agreed to pay ₹50,000 *per invoice*. I can produce a signed mandate that specifies ₹50,000 *per month*. I can see the utility of this even if I never allow an LLM anywhere near my money.
+
+Now suppose I add the constraint that the agent may pay only the *outstanding balance* against a purchase order. Where does the verifier obtain this balance? Who can modify it? And what happens if two agents, each looking at the same outstanding balance, decide to discharge my obligation to the vendor simultaneously?
+
+To prevent the last eventuality I need, for instance, to reserve the amount against the order before initiating the payment, so that the second request sees the reduced balance. If the first request times out, I have to find out what happened to the money before releasing the reservation. The bank may have debited my account and the response may have been lost in transit.
+
+The poor chap implementing this has my sympathies. He has inherited a distributed transaction processing problem. Somewhere in the course of a presentation to his management, somebody demonstrated how to pay an invoice by dragging a PDF into a chat window.
+
+## A Security Nightmare
+
+In its [instructions for the safe use of Cowork](https://support.claude.com/en/articles/13364135-use-claude-cowork-safely), Anthropic illustrates prompt injection with an example in which I ask Claude to summarize my emails and somebody sends me an email instructing Claude to transfer \$1,000 to his account. This is an illustration of the risk. It isn't a report of a transfer that took place.
+
+In the application we have been discussing, I *expect* the fellow who wants my money to send instructions concerning the payment. I may even have asked the agent to correspond with him to obtain those instructions!
+
+Suppose a supplier informs me that his bank account has changed. A human being can be taken in by a fraudulent request of this sort. One precaution I can take is to call the supplier using a number I had on record before I received the request. If I call the number supplied in the email, I may have the pleasure of speaking to the very chap who sent me the fraudulent request.
+
+What constitutes an independent check for an AI agent?
+
+I can get a second model to examine the first model's correspondence with the supplier. I could even get the two models from competing AI labs, at considerable expense to myself. If both obtain the supplier's telephone number from the disputed correspondence, what have I gained by diversifying my portfolio of LLMs?
+
+I would insist that a change of beneficiary be verified independently, using records that the agent processing the request cannot modify. I would also examine what else the agent can do. Can it change the contact details in the vendor master? Can it mark a consignment as received? Can it ask another application to issue a purchase order on my behalf? An agent with these privileges can cause me considerable financial damage without ever invoking a payment API.
+
+### My Approval of a Transaction
+
+Suppose I insist on approving every purchase. The agent shows me a summary of the quotation it received, mentioning that the price includes a three-year warranty. I approve the purchase. The quotation stipulates that the warranty is for one year, extendible to three on payment of an additional fee.
+
+If I sign the original quotation on the strength of the summary, the vendor has excellent evidence that I agreed to his terms. What evidence do I have of what the software displayed to me when I agreed to them?
+
+For an expensive purchase I would like to see the relevant clauses in the original document, alongside the agent's interpretation. I want the software that obtains my approval to identify the exact version of the quotation I examined and to invalidate my approval if the terms change. If there is a subsequent dispute, I want a copy of both the quotation and what was displayed to me. I would be interested in knowing how many of the fellows who count the number of clicks they have saved me include the time I spend collecting this information for a dispute.
+
+### The Software on My Machine
+
+There is also the small matter of trusting the people who supply the software.
+
+[Tom's Hardware reported](https://www.tomshardware.com/tech-industry/artificial-intelligence/anthropic-disables-hidden-claude-desktop-device-inspection-test-following-spyware-accusations-umber-finch-component-could-tally-keypresses-check-open-ports-and-scan-hardware-to-detect-misuse) that an undisclosed component called Umber Finch in Claude Desktop for Windows could inspect the machine's configuration, check for listening ports and tally keyboard and mouse activity. Counting keystrokes is different from recording what was typed. An Anthropic engineer said that the company had been testing the mechanism on some accounts to detect account farms and people reselling access to Claude, and that it had switched off the test.
+
+I consider this spyware. I am curious to know what the asses at Anthropic would allow me to install on their machines if I suspected that they were making money at my expense.
+
+I have a more immediate concern if I entrust an application on my desktop with the authority to spend money. What prevents an update to the application from changing the conditions under which it exercises that authority? I would prefer that the institution holding the money enforce the limits independently of any software the agent vendor can update on my machine.
+
+[Coinbase's documentation](https://docs.cdp.coinbase.com/ai-agents/coinbase-for-agents/wallet-mcp) for its experimental *Local Agent Wallet* spells out the consequences of running commands with the user's privileges in that particular configuration. Such commands can read the wallet's private key and sign transactions. Coinbase also documents other configurations with different controls. Its advice for funding the local wallet is worth reproducing:
+
+> Fund the wallet only with an amount you are willing to lose.
+
+Well, I arrived at ₹0 without consulting an LLM.
+
+## A Satisfied Customer
+
+I have a small request for those of you who are in love with agentic commerce. If you ever buy anything from me, please let me know which model does the bargaining on your behalf. I need to know how much to quote.
+
+In [Project Deal](https://www.anthropic.com/features/project-deal), Anthropic ran four versions of a marketplace in which AI agents negotiated on behalf of its employees. Only one run determined which goods changed hands. In two experimental runs the researchers varied the models representing the participants. In one comparison, with the same buyer and seller, Claude Haiku 4.5 negotiated a sale price of \$38 for a broken folding bicycle. Claude Opus 4.5 got \$65 for the same bloody bicycle.
+
+The result I found interesting concerned the participants' assessment of the fairness of the deals. On average, the people represented by Haiku got worse deals. On a scale of 1 to 7, the mean fairness ratings were 4.05 for Opus and 4.06 for Haiku.
+
+I am perfectly willing to believe you when you tell me how happy you are with your agent.
+
+I wonder how much of a customer's AI subscription a merchant could afford to subsidize if he got to choose the model that negotiated on the customer's behalf. To estimate this I would need to know, among other things, how frequently the customer transacts with the merchant and how much the choice of model changes the merchant's margin. I wouldn't extrapolate from a broken bicycle in an office experiment. I would, however, like to know who pays the fellow recommending a shopping agent to me.
+
+## The Economics of Leaving Me Alone
+
+Let us assume that an agent has already done all the work involved in a purchase up to the point at which it asks me to approve it. I want to estimate the *additional* benefit of dispensing with my approval. I cannot credit this last step with the two hours the agent saved me by going through data sheets. I get those two hours back in either case.
+
+Suppose I value my time at ₹1,200 an hour and take 15 seconds to examine and approve a routine transaction. I save ₹5 per transaction. A single additional, irrecoverable loss of ₹20,000 attributable to dispensing with my approval wipes out the savings on 4,000 such transactions.
+
+I have no estimate of the frequency of such losses. The calculation tells me what I need to measure. In particular, if I would have approved the erroneous payment anyway, I cannot charge the loss to the decision to dispense with my approval. Anybody who has absentmindedly clicked through a succession of approval requests should appreciate the difficulty of estimating this quantity.
+
+My estimate of ₹5 would be ludicrous if the interruption woke me up at 3 a.m. It would also be ludicrous if, by the time I responded, an entire team of engineers had spent half a day waiting for access to the cluster. In such cases I would happily spend some time in advance deciding what the agent could do in my absence and how much money I was willing to risk on the experiment.
+
+For the image sensors, I would like to see the quotations. I might decide to buy samples of a more expensive sensor because the manufacturer has offered to supply the quantities I need in production. Once I have made that decision and approved the order on the agreed terms, please spare me the trouble of typing the same bloody information into half a dozen forms.
+
+## A Proposal for the Proponents of Agentic Payments
+
+In the first phase of [Project Vend](https://www.anthropic.com/research/project-vend-1), Anthropic put a modified version of Claude in charge of a small shop in its office. For a while, the bugger instructed customers to remit payment to a Venmo account it had hallucinated. The researchers subsequently [improved the shop's performance](https://www.anthropic.com/research/project-vend-2).
+
+Suppose Anthropic puts Claude in charge of collecting my subscription fee and I deposit the money in an account Claude cooks up. Will Anthropic renew my subscription? Or will I have to establish, to the satisfaction of another instance of Claude, that the first bugger works for Anthropic?
+
+There is one application of agentic payments that I would love to see the proponents of the technology implement. Give your customer support chatbot the authority to settle claims against your company and credit the money to my account while we are chatting.
+
+Please explain to your CFO why the fuck he should allow an LLM to disburse the company's money on the basis of a conversation it had with some random arsehole on the Internet.
+
+For the purposes of the demonstration, I volunteer to be the random arsehole.
+
+Incidentally, which model will you be using? I need to know how much to claim.
