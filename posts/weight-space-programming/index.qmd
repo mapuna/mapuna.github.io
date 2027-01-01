@@ -1,0 +1,819 @@
+---
+title: "Weight-Space Programming: From Tabular Data to Robot Policies"
+description: >
+  What can we change in a neural network by writing its weights directly, and what can we preserve when a prediction becomes the next input?
+author: "Anupam Gupta"
+date: "2027-01-01"
+categories: [machine-learning, llm, multimodal-ai, computer-vision, systems]
+number-sections: true
+include-in-header:
+  - text: |
+      <style>
+      @media (max-width: 575px) {
+        main table { font-size: .88em; }
+        main table :is(th, td) { padding-inline: .25em; hyphens: auto; overflow-wrap: anywhere; }
+        main .math.display { display: block; max-width: 100%; overflow-x: auto; font-size: min(.9em, 3.6vw); }
+        #sec-deployment .case-list table { font-size: 1em; }
+        #sec-deployment .case-list colgroup { display: none; }
+        #sec-deployment .case-list thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+        #sec-deployment .case-list :is(table, tbody, tr, td) { display: block; width: 100%; }
+        #sec-deployment .case-list td { border-width: 0; padding: .2em 0; }
+        #sec-deployment .case-list td:first-child { font-weight: 600; padding-top: .8em; }
+        #sec-deployment .case-list td:last-child { border-bottom-width: 1px; padding-bottom: .8em; }
+        #sec-deployment .case-list td:last-child::before { content: "Test: "; font-style: italic; }
+      }
+      </style>
+---
+
+Happy New Year! I wish you and your family good health and much happiness in 2027. I hope you find time this year to work on a problem just for the pleasure of solving it.
+
+This post has been in the making for several days, so I get to say that I started writing it last year.
+
+Suppose I ask you to write a Python program to play Go. You can run it exactly once. By the time I show you the first board position, your program must have finished executing. What would you like it to leave behind?
+
+My first instinct would be to leave behind another program. The catch is that I have to express it as a list of 1,480,274 numbers.[[1]](#source-1)
+
+In their blog post [*Sparks of Weight-Space Programming*](https://rikiyat.github.io/blog/weight-space-programming), *Takehi et al.* (2026) describe an experiment along these lines. They gave a large language model (LLM) the rules of Go and a neural network with all its weights and biases set to zero. The LLM wrote 336 lines of Python to fill in those numbers. In this experiment, the LLM never got to try out the network before submitting the weights. The network went on to win more than half its games against each of two smaller networks trained by reinforcement learning.[[1]](#source-1)
+
+How does one write a Go program in numbers? Pick a point in the interior of the board. I want to count the empty points immediately above, below, to the left and to the right of it. Suppose each point has an input that is 1 if it is empty and 0 otherwise. I can give one neuron a weight of 1 on each of those four inputs and set all its other weights and its bias to zero. The weighted sum is the number of empty neighbors. Since the sum is never negative, a neuron that replaces negative values by zero will return the count unchanged. I can repeat this construction for every point on the board, taking care of the edges and corners as I go.
+
+Notice which part of this calculation I can do before I see the board. The geometry of the board fixes *which points are neighbors*. I can put that information into the weights once and for all. The input tells the network *which points are empty*. That part can change with every move.
+
+::: {.callout-note title="TL;DR" icon=false}
+
+In ordinary training, we give a network examples and let an optimizer adjust its weights to reduce the errors. In *weight-space programming* (WSP), we start with a computation we want the network to perform and work out which weights will implement it. An LLM can write the code that calculates those weights. We can then run the network without the LLM.
+
+We can also edit a trained network using a few examples of what it gets wrong. The same weights usually contribute to many predictions. We can often protect specific predictions by making them constraints on the edit. A perfect score on the examples we set out to correct tells us little about what we broke elsewhere.
+
+:::
+
+Suppose I now give you a different Go player, trained on millions of games, and show you a few positions in which it fails to save a group of stones. Which weights would you change? In the network I started building above, I can tell you exactly which neuron counts the empty neighbors of a particular point. In the trained network, I have no idea whether any single neuron does so. I have to find out how the trained network uses the information before I can decide where to intervene.
+
+I will start with a network small enough to work through on paper. We can make two different edits to it, both of which pass every test I give you at the outset. One of them is wrong.
+
+The examples cover [tabular prediction](#sec-tabular), [language](#sec-language), [speech](#sec-speech), [forecasting](#sec-forecast), [graphs and ranking](#sec-graphs), [vision](#sec-vision) and [robot control](#sec-vla). The [field tests](#sec-deployment) at the end take up the details of deploying vision systems.
+
+## Neural Network Weights as Programs
+
+Consider a neural network with architecture $A$ and parameters $\theta$. For an input $x$, it computes $f_A(x;\theta)$. Fix the architecture and vary the weights. Each choice of weights gives us a function we can compute with the same arrangement of operators.
+
+Ordinarily, given a set $D$ of labeled examples, we choose a loss function $\mathcal L$ and train the network to approximate a solution to
+
+$$
+\theta^* = \argmin_\theta \sum_{(x,y)\in D} \mathcal L(f_A(x;\theta),y).
+$$
+
+A training program could also have finished before the first move and left behind a file of weights. The distinction lies in how a particular weight acquired its value. In the counting example, I put a 1 in a particular column because the point it represents is immediately to the left of the point whose neighbors I am counting. In a training program, an optimizer adjusts that weight according to how the network fares on the examples in $D$.
+
+*Takehi et al.* describe both writing the numbers directly and writing code to generate them. The latter is particularly convenient when the same calculation occurs in many places. For an existing network, the code can inspect the weights and intermediate results on a few inputs before computing a correction. In the Go experiments, the LLM had to supply the calculation without backpropagating a loss through the target network.[[1]](#source-1)
+
+### Shipping Tariff in Two Neurons
+
+A courier changes the weight allowance on a parcel from 2 kg to 3 kg. The minimum and maximum charges remain the same. Someone has implemented the tariff as a neural network and has given me the weights. How many of them do I have to change?
+
+I would have serious reservations about the choice of software for this job. It does have one advantage for our purposes. We know the tariff, so we can check our answer for every possible weight of the parcel.
+
+Let $x$ be the weight in kilograms. Suppose the minimum charge is 4 monetary units, each kilogram above the allowance costs 2 more, fractions are charged proportionately and the bill cannot exceed 10. The function I want is
+
+$$
+f(x)=\min\{10,\;4+2\max(0,x-2)\}.
+$$
+
+Write $[u]_+=\max(0,u)$, the rectified linear unit (ReLU). The first 2 kg cost 4. Beyond that, the charge increases at a rate of 2 per kilogram. It takes another $(10-4)/2=3$ kg to reach the ceiling. At 5 kg, I can cancel the slope by subtracting a second ramp:
+
+$$
+f(x)=4+2[x-2]_+-2[x-5]_+.
+$$
+
+This is a neural network with one input, two hidden units and a linear output. Both input weights are 1. The hidden biases are $-2$ and $-5$, the output weights are 2 and $-2$, and the output bias is 4. If we count biases among the parameters, I have to change two of them to keep the same construction. The ramps must now start at 3 and 6 kg.
+
+Suppose I change just the first bias. Try the new tariff on parcels weighing 1, 3 and 4 kg. Both edits give the right answer. At 6 kg, the version with one changed bias charges 8 and continues to charge 8 for every heavier parcel. I moved the point at which we start charging extra and left the point at which we stop charging extra where it was.
+
+```python
+def charge(x, biases):
+    a, b = biases
+    return 4 + 2 * max(0, x + a) - 2 * max(0, x + b)
+
+original = (-2, -5)
+partial = (-3, -5)
+revised = (-3, -6)
+for x in (1, 3, 4, 5, 6, 9):
+    print(x, *(charge(x, w) for w in (original, partial, revised)))
+```
+
+| Weight (kg) | Original | One Bias Changed | Both Biases Changed |
+|------------:|---------:|-----------------:|--------------------:|
+| 1 | 4 | 4 | 4 |
+| 3 | 6 | 4 | 4 |
+| 4 | 8 | 6 | 6 |
+| 5 | 10 | 8 | 8 |
+| 6 | 10 | 8 | 10 |
+| 9 | 10 | 8 | 10 |
+
+The table supplies counterexamples to the first edit. The proof of the second follows from the slopes. Below 3 kg, both units are off. Between 3 and 6 kg, only the first contributes. Above 6 kg, the two slopes cancel and the output is $4+2(6-3)=10$. The expressions agree at both endpoints.
+
+The number of parameters I have to change depends on how I implemented the tariff. Suppose I am allowed to edit the *output* bias instead of the second hidden bias. Adding 2 restores the ceiling in the partially edited network, but raises the minimum to 6. The two quantities I want to protect share a parameter. Had I implemented the cap with a separate minimum operator, changing one bias would have sufficed.
+
+### Direct Construction of Image Filters
+
+Occasionally we know exactly what weights to use. Suppose I want a convolutional layer to respond to vertical edges in a grayscale image. I can put the following Sobel kernel in one of its filters:
+
+$$
+K=\begin{bmatrix}
+-1 & 0 & 1\\
+-2 & 0 & 2\\
+-1 & 0 & 1
+\end{bmatrix}.
+$$
+
+At each pixel, the filter takes a weighted sum of the three pixels to its right and subtracts the corresponding sum on its left, using the cross-correlation convention common in convolutional neural networks (CNNs). A uniformly illuminated patch gives a response of zero. A dark region on the left and a bright one on the right give a positive response. If the next layer applies $\operatorname{ReLU}(u)=\max(0,u)$, I will need a second filter, $-K$, to retain edges of the opposite polarity. Adding the two rectified responses gives me the magnitude of the horizontal derivative, up to a scale factor.
+
+The Sobel filter and the neuron counting empty neighbors on a Go board both use the same set of coefficients at many locations. A convolutional layer takes care of this repetition for me. In a fully connected network, I have to put the coefficients in the right columns of each row myself.
+
+### Neural Networks for Go
+
+For a $9\times9$ board, *Takehi et al.* supplied a fully connected network with six hidden layers of 512 ReLU units each. With three inputs per point, the network had 243 inputs in all. The network produced 82 scores, one for each of the 81 board positions and one for passing. The environment masked illegal moves.[[1]](#source-1)
+
+We can now account for the rather odd number of parameters in the opening example. Each neuron has one weight per input and one bias. The first hidden layer takes 243 inputs, the next five take 512 each, and the output layer takes 512. This gives
+
+$$
+\begin{aligned}
+N &= 244\times512 + 5\times513\times512\\
+  &\quad + 513\times82\\
+  &= 1{,}480{,}274.
+\end{aligned}
+$$
+
+How much Go can we play by counting empty neighbors? A group of connected stones survives as long as it has a *liberty*, an empty point adjacent to one of its stones. It is easy to identify the empty points adjacent to an individual stone. The difficulty is that a stone with no empty neighbor may belong to a group that has several liberties elsewhere.
+
+The program used the first few layers to mark stones and adjacent empty points. It used subsequent layers to propagate this information a few steps along chains of stones. The last layer combined the results to score moves that captured an opponent's group, saved one of its own groups and so on. The finite depth of the network limited how far the information could travel by this procedure.[[1]](#source-1)
+
+In a second experiment, *Takehi et al.* allowed 50 batches of evaluations, each permitting up to 128 practice games or queries on up to 256 positions. With this feedback, the LLM wrote a network that beat a network of the same size trained by proximal policy optimization (PPO) on 20 million games.[[1]](#source-1)
+
+The two experiments differ substantially in how much the LLM could learn from its mistakes. In the second, the LLM could observe how its program lost games, revise a part of the computation and try again. Counting gradient steps would charge both experiments the same amount for feedback: zero.
+
+### Runtime Constraints
+
+A fixed architecture makes for an interesting programming constraint. Suppose a processor has efficient implementations of small integer convolutions, addition and ReLU. The two-filter construction above uses precisely those operators. We can arrange for the last addition to be a $1\times1$ convolution with weights $(1,1)$ if the runtime makes it cheaper to combine channels that way.
+
+There is a numerical qualification even in this example. With unsigned 8-bit input pixels, the largest positive response of $K$ is $(1+2+1)\times255=1{,}020$. A layer that clips its output to 255 before we add the two responses loses distinctions between strong edges. The specification of the runtime has to include the intermediate scales and the points at which it rounds or saturates.
+
+What architecture would we choose if we knew we could write the weights directly? *Ok and Lee* (2026) gave three LLMs ten labeled examples apiece and a programming environment, mainly for multiple-choice tasks. When allowed to choose the architecture, all three wrote facts into sparse tables and supplied a procedure to look them up. One such model used about $1/1{,}800$ as many parameters as the most accurate released Transformer the same LLM had written, and scored higher on the test.[[2]](#source-2)
+
+The number of examples tells us little about how much information went into that table. The LLM already knew facts it could write down. In the Go experiment, *Takehi et al.* supplied the rules of the game. The three light parcels in the example tell us nothing about the maximum charge. I supplied that information separately when I specified the tariff.
+
+## Geometry of Weight Edits {#sec-classifier}
+
+For the tariff, I knew what each hidden unit computed. In a trained network, I can often get by with less information. Pick a layer that computes
+
+$$
+z=Wh+b,\qquad W\in\R^{c\times d},\quad b\in\R^c.
+$$
+
+Here, $h=\phi(x)$ is a vector of $d$ numbers computed from the input to the model. For a tabular model, $x$ may be a row of measurements. For a language model predicting its next token, $x$ includes the tokens it has read so far. For a robot, $x$ may contain an instruction, a camera image and a history of joint positions. In each case, I can record the vector arriving at the layer, even if I cannot give a useful name to each of its coordinates.
+
+I will hold $\phi$ and $b$ fixed. If I change $W$ by $\Delta W$, the change at this layer is exactly $\Delta W h$. When $z$ contains the scores, or *logits*, of a classifier, we can compare those scores directly. When $z$ is an intermediate result, I still have to account for everything the network does with it. If the same weights also contribute to $\phi$, even the assumption of a fixed $h$ needs checking.
+
+### Rank-One Corrections
+
+Let $h_e\ne 0$ be the feature vector for an example we want to correct. Suppose we want to change its output at this layer by $r$. The matrix $\Delta W$ we add to this layer has to satisfy
+
+$$
+\Delta W h_e=r.
+$$
+
+Take one row of this equation. If the change in the $i$th row is $u_i^\top$, we require $u_i^\top h_e=r_i$. Write $u_i$ as the sum of a vector parallel to $h_e$ and one perpendicular to it:
+
+$$
+u_i=\alpha_i h_e+v_i,\qquad v_i^\top h_e=0.
+$$
+
+Taking the inner product with $h_e$ gives $\alpha_i=r_i/\|h_e\|^2$. We are free to choose $v_i$. Every nonzero choice increases the squared length of the change by $\|v_i\|^2$, so the shortest row update has $v_i=0$. Stacking the rows gives
+
+$$
+\Delta W=\frac{r h_e^\top}{\|h_e\|^2}.
+$$ {#eq-edit}
+
+For $r\ne0$, this matrix has rank one, since every row is a multiple of the same vector. It minimizes $\|\Delta W\|_F^2$, the sum of the squares of all the entries of the change.
+
+What happens to another input with feature vector $h$? Multiply @eq-edit by $h$:
+
+$$
+\Delta z(h)=r\,\frac{h_e^\top h}{\|h_e\|^2}.
+$$ {#eq-transfer}
+
+If both vectors have unit length, the multiplier of $r$ is the cosine of the angle between them. A feature vector perpendicular to $h_e$ receives no correction. An input with the same feature vector receives the entire correction, irrespective of the output we wanted for it. For unnormalized features, the relative lengths of the vectors also matter.
+
+In @eq-transfer, the same inner product accounts for our hope that the edit will correct other instances of the error and our concern that it will spoil some of the correct predictions.
+
+### Handwritten `0` and `O`
+
+Suppose I give you two images of handwritten characters. One is the digit `0`, the other the letter `O`. An optical character recognition (OCR) program may read both as `O`. I tell you which one it got wrong and ask you to correct the weights of the neural network that recognized the characters.
+
+You could add a constant to the score for `0` on every image. This amounts to increasing the bias associated with `0` in the last layer. Suppose you increase it just enough for the network to read the first image correctly. What does it now read in the second image?
+
+If we restrict the choice to these two characters and you know the scores the network assigned to `0` and `O` in each case, you can answer the question without looking at either image. Suppose `O` beat `0` by 1 in the first image and by 0.8 in the second. Any increase in the bias large enough to correct the first error will introduce an error in the second image. For any increase strictly between 0.8 and 1, the program gets *both* characters wrong.
+
+For a classifier with these two outputs, write $s=z_{\mathtt{0}}-z_{\mathtt{O}}$. A positive score means the digit and a negative one means the letter. Subtracting the two rows of $W$ gives a single weight vector $w$, and I will set the difference of the biases to zero.
+
+Suppose the feature extractor gives us the following unit vectors for the digit and the letter, respectively:
+
+$$
+h_e=\begin{bmatrix}1\\0\end{bmatrix},\qquad
+p=\begin{bmatrix}4/5\\3/5\end{bmatrix}.
+$$
+
+With $w=(-1,0)^\top$, the scores $w^\top h_e$ and $w^\top p$ are $-1$ and $-0.8$, as promised. To take the digit's score from $-1$ to $+1$, we need an increase of 2. By @eq-edit, the shortest change to $w$ is $(2,0)^\top$. The letter receives $2\times 4/5=1.6$ of this correction. Its new score is $+0.8$. We have exchanged one mistake for another.
+
+Recall the perpendicular component $v_i$ we set to zero. We can use it to protect the letter. Any change of the form $\Delta w=(2,t)^\top$ gives the digit precisely the score we want. To leave the letter's score unchanged, we require
+
+$$
+\Delta w^\top p=2\cdot\frac{4}{5}+t\cdot\frac{3}{5}=0,
+$$
+
+which gives $t=-8/3$. Suppose I am willing to let the score of the letter rise to $-0.2$. That requires a change of $+0.6$ in its score, so $t=-5/3$ will do.
+
+| Edit | New $w^\top$ | Digit Score | Letter Score |
+|:-----|:-------------|------------:|-------------:|
+| Original classifier | $(-1,0)$ | $-1$ | $-0.8$ |
+| Shortest correction to the digit | $(1,0)$ | $+1$ | $+0.8$ |
+| Preserve the letter's score | $(1,-8/3)$ | $+1$ | $-0.8$ |
+| Retain a margin of 0.2 for the letter | $(1,-5/3)$ | $+1$ | $-0.2$ |
+
+Preserving the second prediction required a larger change to the weights. If the two vectors had been identical, no choice of $t$ would have helped. There is also a difficulty just short of that extreme. Replace $p$ by $(\cos\alpha,\sin\alpha)^\top$. Preserving its score now requires $t=-2\cot\alpha$, which grows without bound in magnitude as the angle $\alpha$ approaches zero. An edit can be mathematically feasible and still be a poor choice for a network with limited numerical precision.
+
+## Multiple Corrections and Protected Examples {#sec-protected}
+
+Let us generalize the calculation to several examples we want to correct and a set of inputs whose outputs we want to preserve. Put the feature vectors of the errors in the columns of $H_e$ and those of the protected inputs in the columns of $H_p$. Let $R$ contain the desired output changes, one column per error.
+
+To preserve every component of the output on every protected input, we have to solve
+
+$$
+\Delta W H_e=R,\qquad \Delta W H_p=0.
+$$
+
+The second condition protects more than the inputs we supplied. If $h$ is *any* linear combination of the protected vectors, say $h=H_p a$, then $\Delta W h=(\Delta W H_p)a=0$. The guarantee extends to every input whose feature vector lies in the span of the protected vectors, including inputs we have never seen.
+
+Of course, if one of the errors lies in that span, we have just proved that we cannot correct it this way.
+
+### Available Directions for Weight Edits
+
+Let $P$ be the orthogonal projection onto the complement of the span of the columns of $H_p$. In terms of the Moore-Penrose pseudoinverse, denoted by $\dagger$,
+
+$$
+P=I-H_pH_p^\dagger.
+$$
+
+The product $H_pH_p^\dagger$ projects a vector onto the protected span. Subtracting that projection leaves the component we can use. Equivalently, if $Q$ has orthonormal columns forming a basis of that span, we compute $Ph=h-Q(Q^\top h)$.
+
+Every admissible change satisfies $\Delta W=\Delta W P$, since it must vanish on the part we discarded. Put $B=PH_e$. We are left with $\Delta W B=R$, whose solution of minimum Frobenius norm, when a solution exists, is
+
+$$
+\Delta W=RB^\dagger.
+$$ {#eq-projected}
+
+There are two checks worth making here. The rows of $RB^\dagger$ are linear combinations of the transposed columns of $B$, so they are perpendicular to the protected span. Multiplying @eq-projected by $H_e$ therefore gives $RB^\dagger B$. We must check that this equals $R$. If it does, any further change preserving both sets of constraints must vanish on the columns of $B$. Its rows are therefore perpendicular to the rows of $RB^\dagger$, so it can only increase the squared norm. For instance, if two errors have identical projected features, we cannot prescribe different corrections for them. In an inconsistent system, the pseudoinverse gives a least-squares fit, which may leave some of the errors uncorrected.
+
+A head with 768 input features and a protected span of rank 600 leaves us 168 directions per row. If the rank reaches 768, preserving all the outputs forces $\Delta W=0$. What counts here is the rank. A thousand copies of the same feature vector consume just one direction.
+
+### Constraints on Classification Margins
+
+In a classifier, preserving every logit is often more than we need. The last row of the table preserved the letter's classification while allowing its score to move.
+
+For a binary classifier, let $y_i\in\{-1,+1\}$ be the correct label of example $i$. Its signed margin is $y_i(w^\top h_i+b)$. A positive margin means the prediction is correct. Let $E$ and $C$ index the errors and the correct examples we wish to protect. Write $s_i=w^\top h_i+b$ for the original score. Allowing the bias to change as well, the edited score is $s_i+\Delta w^\top h_i+\Delta b$. We can solve
+
+$$
+\begin{aligned}
+\min_{\Delta w,\Delta b}\; &\|\Delta w\|^2+\lambda(\Delta b)^2\\
+\text{s.t.}\; & y_i(s_i+\Delta w^\top h_i+\Delta b)\ge\gamma_i,\\
+& i\in E\cup C.
+\end{aligned}
+$$ {#eq-margin}
+
+Here, $\lambda>0$ sets the cost of changing the bias. We choose a positive margin $\gamma_i$ for each error. For a correct example, we could ask to keep, say, half its original margin. For multiple classes, we require the logit of the desired class to exceed the logit of *each* competitor by the specified margin.
+
+With the features fixed, these are linear inequalities in the unknown changes, and the objective is quadratic and convex. A feasible solution certifies the decisions on the supplied examples in exact arithmetic. Infeasibility tells us that this head cannot satisfy these particular margins on these features. I would first relax any unnecessarily large margins before deciding to change the feature extractor.
+
+There is a useful distinction here between a formula like @eq-edit, a numerical solver for @eq-margin and an LLM. I can implement the first two once and run them on each new set of errors. I would like to know whether an LLM given the same examples can diagnose a failure for which I chose the wrong layer or even the wrong quantity to correct.
+
+## Tabular Data {#sec-tabular}
+
+A shipping tariff is a function we know. Predicting whether the parcel will arrive late is a different proposition. A row in the training table might contain the distance to the destination, the time remaining before the promised delivery, the number of transfers and the current queue length at a sorting center. I know several things about these quantities without looking at the labels. For instance, I can subtract a lower bound on travel time from the time remaining. A negative result rules out an on-time delivery under the assumed speed limit. A positive result leaves the question open.
+
+An LLM that reads the column headings can put such a calculation into a network. How much of the predictive accuracy should I credit to its ability to write weights? I would give the same calculation to an ordinary logistic regression as an additional feature. I would also try a tree ensemble on the original columns. All three predictors can run without an LLM at inference time.
+
+### Information in Column Names
+
+*Menendez* (2026) studied nine binary classification problems constructed from observations recorded after the stated training cutoff of the LLM. With 32 labeled rows per task, the networks written with access to the problem description and column names won on eight of nine tasks, with a mean advantage of 0.046 in area under the receiver operating characteristic curve (ROC AUC). This statistic measures how often a randomly chosen positive example outranks a randomly chosen negative, counting a tie as half a win.[[3]](#source-3)
+
+There are two qualifications I would attach to this result. The blind version also shuffled the columns, transformed their values and obscured the class labels. The experiment therefore compares two representations of the problem. It cannot tell us how much a column heading alone is worth. Also, the reported $p$-value of 0.008 rose to 0.086 after correction for the 14 comparisons. A logistic regression using rules written by the LLM finished within 0.004 AUC of the directly programmed networks on average.[[3]](#source-3)
+
+*Zenkner et al.* (2026) asked an LLM to construct sparse ReLU networks from the training tables of 30 binary classification problems. Their networks had a median of 238 nonzero weights. On their comparison of predictive accuracy, the networks were competitive with the default configuration of a boosted tree model, CatBoost, and fell a little short of its tuned version. Training the same network architecture by gradient descent did worse than programming it on 22 of the 30 tasks.[[4]](#source-4)
+
+I would distinguish the decision to use a small, inexpensive predictor from the decision to have an LLM write its weights. To test the latter, I would keep the architecture, information about the columns and access to the training data fixed. To choose a predictor to deploy, I would let the alternatives use their own architectures and measure the time and memory each requires on the intended processor.
+
+### Probability Calibration by Editing One Bias
+
+Suppose I build a training table with equal numbers of late and on-time deliveries. In service, only one in ten deliveries is late. Assume for the moment that the feature distributions *within* each class are unchanged and that the model estimates the training probabilities correctly. These assumptions let us calculate an edit without training a new predictor.
+
+Let $Y=1$ mean late, $p(x)$ be the model's probability of a late delivery and $\pi$ the fraction of late deliveries in the training population. Bayes' rule gives
+
+$$
+\frac{p(x)}{1-p(x)}=
+\frac{f_{X\mid Y}(x\mid 1)}{f_{X\mid Y}(x\mid 0)}\frac{\pi}{1-\pi},
+$$
+
+where the two conditional terms on the right denote densities of the features. If the new fraction is $\pi'$, only the last factor changes. Taking logarithms, the correction to the log odds is
+
+$$
+\Delta b=\log\frac{\pi'}{1-\pi'}-\log\frac{\pi}{1-\pi}.
+$$ {#eq-prior}
+
+For a classifier whose final score $w^\top h+b$ is the log odds, I can add this number to its bias. Here, $\Delta b=-\log 9$. A parcel with an estimated probability of 0.8 had odds of 4 to 1. Its new odds are 4 to 9, giving a probability of $4/13$, or about 0.308.
+
+This edit preserves the order of *every pair of parcels*. The ROC AUC on a fixed test set is therefore identical before and after the change. At a decision threshold of 0.5, the parcel we just considered changes classes. I would compare the predicted probabilities with the observed fractions of late deliveries in successive ranges of scores and count how many parcels we expedite unnecessarily.
+
+The assumptions matter more than the arithmetic. If a bridge closes, deliveries on the affected routes may be systematically late even at distances that used to be uneventful. I would compare those routes with unaffected ones before applying a common offset. If expediting a parcel prevents the delay, the arrival time we record already includes the effect of our decision. A retrospective test on those labels answers a different question from the one the dispatcher asked: would the parcel have been late if left alone?
+
+### Missing Values and Changes in Units
+
+Suppose a depot starts reporting distance in meters instead of kilometers. For an unnormalized input to an affine layer, dividing the corresponding column of the weight matrix by 1,000 restores the old calculation. If the input is standardized, I can instead multiply the stored mean and standard deviation by 1,000. Doing both introduces a new error. I would normally fix the unit conversion once at the data source.
+
+Now suppose a new data feed uses zero for an unknown distance, and zero is also the legitimate distance for a local pickup. If the distinction survives in a separate indicator, I can use it. If all the other inputs agree and the indicator is missing, this is precisely the identical-feature obstruction in @sec-protected. No amount of editing downstream can recover the missing bit.
+
+## Language Models {#sec-language}
+
+Suppose yesterday's tariff was 2 kg, today's is 3 kg and both versions occur in the documents a language model has read. I want the model to answer “3 kg” to “What is the current allowance?” and “2 kg” to “What allowance applied to this invoice issued yesterday?” The correct edit depends on whether the model even receives a date. A training example of the first question gives me no reason to change the answer to the second.
+
+I would keep a frequently revised tariff in a dated table, select the applicable row and use the language model to explain the calculation. There is still a useful editing problem. Suppose the model retrieves the right row and systematically quotes the column headed *maximum charge* when asked for the *allowance*. I can test whether it has learned the wrong association by interchanging the columns, changing their values and supplying unfamiliar tariffs. A model that always answers “3 kg” will fail this test on the first change of value.
+
+### Factual Associations and Internal Layers
+
+Editing language models predates the recent experiments in weight-space programming. *Meng et al.* (2022) introduced Rank-One Model Editing (ROME). They identified a feed-forward computation inside a Transformer, chose a representation of the subject as a key and computed a new value that favored the desired association. The write to the matrix is rank one. Finding the value involves optimization. This is an example of a model editing algorithm with a closed-form write, which is a weaker restriction than requiring the entire procedure to be gradient-free.[[5]](#source-5)
+
+There is a useful refinement of @eq-edit here. Suppose I know the distribution of ordinary inputs $h$ to the layer and want to minimize the expected squared disturbance to its output. Let $C=\mathbb{E}[hh^\top]$ be the uncentered second moment, assumed positive definite. For one row change $u^\top$, the expected disturbance is
+
+$$
+\mathbb{E}\big[(u^\top h)^2\big]=u^\top C u.
+$$
+
+To move the output on a particular key $k$ by $r_i$, impose $u^\top k=r_i$. Differentiating $u^\top C u-2\lambda(u^\top k-r_i)$ gives $Cu=\lambda k$. Substitution into the constraint gives $\lambda=r_i/(k^\top C^{-1}k)$. Stacking the rows as before,
+
+$$
+\Delta W=\frac{r k^\top C^{-1}}{k^\top C^{-1}k}.
+$$ {#eq-weighted}
+
+With $C=I$, we recover @eq-edit. A direction in which ordinary inputs have a large mean square is now expensive to disturb. The choice of ordinary inputs is consequential. A collection of present-day questions may put almost no weight on directions needed to discuss old invoices. In practice, I would estimate $C$ on representative inputs and solve a linear system for $C^{-1}k$. Adding a small multiple of the identity when the estimate is singular also adds a penalty on the size of the edit.
+
+*Bolik and Andrzejak* (2026) let LLMs change next-token predictions in Pythia-14M and insert counterfactual associations into GPT-2 XL without access to gradients. They found that the LLMs often used editing algorithms they already knew. I would include those algorithms as baselines before attributing the result to the LLM's ability to infer what a particular matrix computes.[[6]](#source-6)
+
+### Next Tokens and Complete Answers
+
+Let $h_t$ denote the last hidden state after the model has read a prompt and a prefix of its answer. In a model with a separate output matrix, we can edit the logits $Wh_t+b$ as in @sec-classifier. If the model ties this matrix to the input embeddings, changing the row for a token also changes how the model reads that token. We have lost the fixed-feature assumption even before we generate an answer.
+
+If the logits are $z_1,\ldots,z_V$ for a vocabulary of size $V$, the softmax assigns probability $e^{z_i}/\sum_j e^{z_j}$ to token $i$. Increasing one logit increases the denominator for every token. Even a token whose logit I protected can become less probable.
+
+Suppose the correct reply consists of tokens $y_1,\ldots,y_T$, including the token that ends the reply. The probability of that particular sequence is
+
+$$
+P(y\mid x)=\prod_{t=1}^T P(y_t\mid x,y_{<t}).
+$$
+
+We can compute each factor by supplying the correct preceding tokens, a procedure called *teacher forcing*. This gives the exact likelihood of that string. During generation, we supply the model's own preceding tokens. If the model prints `2` instead of `3`, the subsequent explanation may be entirely consistent with the wrong tariff. Protecting the logits along the correct prefix tells us nothing about the explanation it will give after that mistake.
+
+For a deterministic greedy decoder, there is a useful positive result. Suppose I preserve the winning token, with a positive margin, at every prefix of an old answer, including the stop decision. The first token is unchanged. Assuming that the first $t-1$ tokens are unchanged, the decoder sees the same prefix at step $t$ and chooses the same token. By induction, I have protected the complete answer on that prompt. I have assumed the same prompt, tokenizer and decoding rules, and that I checked the margins in the edited model. This argument does not protect the distribution from which a sampling decoder draws its answers.
+
+### Repetition, Copying and Program Generation
+
+An edit that makes a model stop repeating itself may help it finish a calculation within a token budget. Now ask it to transcribe a ledger in which the same amount recurs on twenty successive lines. I want the repetition back.
+
+*Hong and Jang* (2026) found that one edit that helped a model escape repetition loops halved its performance on a verbatim copying test. They also studied an edit to four scalars controlling how long selected recurrent components retain information. This edit improved scores without the same copying loss. When they forced both the original and edited models to terminate and answer, the gain remained detectable in only one of four settings. How we handle an unfinished answer changes the apparent benefit of editing the model.[[7]](#source-7)
+
+For a code generator, I would start with an obsolete function call. Ask for the new interface in a new program, a repair to a program pinned to the old version, and a migration of the latter to the new one. Run each result against the declared version and check its behavior. Suppressing the old function name everywhere would damage the second task. If the compiler can perform the migration unambiguously, I would use that as a baseline too.
+
+## Speech Recognition and Synthesis {#sec-speech}
+
+A customer dictates the weight of a consignment over the telephone. The speech recognizer transcribes “fifteen kilograms” as “fifty kilograms”. The clerk corrects the entry. After a few such corrections, we have several recordings of *fifteen*. We have very little evidence about what the recognizer will do the next time somebody actually says *fifty*.
+
+I would ask the recognizer for its alternative transcriptions, with their scores. If it offers both words, I can rescore them with and without the surrounding sentence. I would also play it the same recording up to and including the number, followed in one case by *grams* and in the other by *kilograms*. A strong preference for one number only in the latter case would make me examine the contribution of the language model to the decision. An edit to an acoustic classifier is an expensive way to change a prior on parcel weights.
+
+If the two words remain indistinguishable, I would move back one more step. Did the telephone recording capture the final nasal sound? Did the software that removes silence cut it off? I can run the same call through the recognizer with and without that software. A correction to a transcript tells me which word the speaker intended. It tells me very little about which of these computations failed.
+
+For the test, I want both numbers, different speakers, different telephone connections and other pairs such as *sixteen* and *sixty*. I would report the error in the number and its unit separately from the word error rate. Transcribing *a* as *the* and *fifteen* as *fifty* each costs one substitution. Only one changes the bill. I would also record how often the clerk has to ask for confirmation. A system that asks every caller to repeat every number can have an excellent final error rate.
+
+In speech synthesis, we can ask a much more precise question about an intermediate result. Can I lengthen the pauses between words without slowing down the pronunciation of the words themselves?
+
+*Paudel* (2026) edited 96 weights in the duration predictor of a bilingual English and Nepali speech synthesizer. On the test set, the edit lengthened word-boundary pauses by 1.001 frames on average and ordinary speech sounds by 0.037 frames. This is the origin of the 27 to 1 selectivity reported in the paper. The improvement in the overall Nepali phoneme error rate did not beat a control that changed the same number of weights in a random direction of the same length. The model tended to make sounds too short in general. A much less selective increase in duration also helped.[[8]](#source-8)
+
+I would keep both measurements. If I am synchronizing a spoken announcement with the closing of a door, the duration of the utterance matters even when every word is intelligible.
+
+## Time Series and Forecasting {#sec-forecast}
+
+Suppose a model forecasts the load on an electrical feeder one hour ahead. At noon, I need the entire load curve up to ten in the evening. I can ask the model to predict 1 p.m., append its prediction to the history and repeat the calculation. I could also have trained a network with ten outputs, one for each hour. Identical errors on the 1 p.m. forecast tell me very little about the relative merits of the two networks at 10 p.m.
+
+Here is a particularly simple example. Let the actual load remain constant at one unit. Suppose the only weight in my network is $a$, and the forecast is $\hat x_{t+1}=a\hat x_t$. Starting at $\hat x_0=1$, consider replacing $a=0.9$ by $a=1.1$. The absolute error one step ahead is 0.1 in both cases. If I supply the actual load at every hour, the errors remain equal all day. If I supply the model's own predictions, at the tenth hour I get
+
+$$
+0.9^{10}\simeq 0.349,\qquad 1.1^{10}\simeq 2.594.
+$$
+
+A dispatcher planning for the evening peak will have a strong opinion about this edit. For the network with ten separate outputs, I can change the row for 1 p.m. and leave the other nine rows alone, provided the hidden representation is fixed. For the recursive network, the same parameter occurs ten times in the calculation I care about.
+
+A second difficulty is deciding what constitutes fresh evidence. I can test a weather forecast issued on Tuesday using Wednesday's observations. I cannot use the revised Tuesday measurements that first became available on Thursday to construct the inputs for that test. For a demand forecast, I would keep the promotion schedule as it was known on the forecast date. The final schedule may already reflect a response to the forecast.
+
+*Metzl et al.* (2026) studied a convolutional network forecasting lightning three hours ahead. Examples containing lightning had been oversampled during training. Two of the LLMs identified a tendency to forecast too much lightning, especially away from existing storms. The selected weight edit improved on the original network. It also beat a two-parameter recalibration on days held out from the season in which the edit was developed. On an independent season, it did no better than recalibration.[[9]](#source-9)
+
+This is a useful companion to @eq-prior. Oversampling gives us a reason to suspect the probabilities. The distance from a storm gives us a reason to suspect that a common offset may be inadequate. Whether the more elaborate correction buys us anything is a question for the next season. I would want the comparison at each forecast horizon, including the cost of warnings issued in places where nothing happened.
+
+## Graphs, Search and Recommendations {#sec-graphs}
+
+Suppose the courier represents its depots by vertices of a graph and scheduled trips by directed edges. A depot reports an unusually long queue. How far can a correction to that report travel in a graph neural network?
+
+Let the rows of $H$ contain the measurements at the depots. Let $S_{ij}$ be the weight with which depot $i$ uses a report from depot $j$. One layer of a simple network computes
+
+$$
+Z=SHW.
+$$
+
+The matrix $S$ combines reports from different depots. The much smaller matrix $W$ combines the different measurements in a report. If I correct the row for depot $j$ by adding $d^\top$, the change in $Z$ is
+
+$$
+\Delta Z=(S e_j)(d^\top W),
+$$
+
+where $e_j$ is the $j$th coordinate vector. Only rows with $S_{ij}\ne 0$ can change. In a network with $L$ such layers and pointwise nonlinearities, an induction gives an upper bound of $L$ hops on the distance the change can travel. I have assumed fixed local connections and no operation, such as subtracting the current graph-wide mean, that mixes all the vertices.
+
+Now suppose I try to repair the error by editing $W$. The change at this layer is $SH\Delta W$. Every depot uses that matrix. Two depots on disconnected components can have identical rows of $SH$ and will then see identical changes. A rank-one edit can have an effect on the entire graph.
+
+I would correct a faulty queue reading in the report, a canceled service in the graph and a systematic underestimate of the time needed to transfer a parcel in the shared predictor. If a depot has its own learned embedding, I have a fourth option. The embedding is a row of the model's parameters, yet changing it has the same locality as changing an input row, provided that is the only place the embedding is used.
+
+### Competition for a Place in a Ranked List
+
+Consider a bookseller who represents a search query by $q$ and a book by $v$. The score is $q^\top v$. A new edition of a textbook fails to turn up in a search for the course that uses it. I can edit the book's vector by adding $d$, leaving every other book's score alone. Whose sales have I put at risk?
+
+Suppose the shop displays ten books. For a query on which the new edition was previously absent, let $s_{10}$ be the score of the book in tenth place. Assuming distinct scores, the new edition displaces that book precisely when
+
+$$
+q^\top d > s_{10}-q^\top v.
+$$
+
+The book in tenth place loses its entire exposure on that page although I have preserved its score exactly. To find regressions, I would look for queries with a small gap on the right and a large projection on the left. A query for the worked solutions to the *previous* edition would be a good one to try. It may have almost the same representation as the query I meant to fix.
+
+I would first run this test by scoring the catalog exhaustively on a sample of queries. Then I would update the search index and repeat it through the production retrieval algorithm. Approximate search can fail to retrieve a book that the scoring function would rank first. It would be particularly unfortunate to edit a network to compensate for an index built from last week's vectors.
+
+## Vision and Document Recognition {#sec-vision}
+
+In a CNN, an image passes through a sequence of learned filters. A vision Transformer (ViT) represents patches of the image by vectors and uses attention to combine information across patches. Both can end in exactly the classifier we studied in @sec-classifier. The distinction that matters for editing is often what the application does with the scores. A classifier chooses a label. A detector may have hundreds of boxes competing to describe the same object. A recognizer may use several consecutive scores to produce a single character.
+
+### Image Classification
+
+*Ropinski and Kranz* (2026) studied more than 2,600 edits to ResNet-18, ResNet-50 and ViT-B/16 classifiers on Waterbirds, CIFAR-100, PACS and Entity-30. They asked five LLMs to relabel a concept, correct a recurring confusion between two classes or correct errors on a subgroup such as sketches of a particular class. For an error correction, the editor received eight examples with the desired labels and 64 reference examples with the network's original predictions. It could inspect the network's responses to the inputs, without seeing the images themselves. *Ropinski and Kranz* ruled out gradient updates and the addition of new layers.[[10]](#source-10)
+
+Given the freedom to edit any weight in the network, where did the LLMs make their changes? *Ropinski and Kranz* report that GPT-6 Astra edited the final layer in 291 of 292 attempts, and Claude Opus 5.5 in 296 of 308. The changes Opus made to the final layer were almost entirely rank one. It typically picked features on which the examples to be corrected differed from the reference examples and changed the rows for the two classes involved.[[10]](#source-10)
+
+We can write down a version of this procedure. Let $d$ be the difference between the mean feature vector of the examples to be corrected and that of the reference examples. Add $\beta d^\top$ to the row of the desired class and subtract it from the row of the competing class. The gap between those logits changes by $2\beta d^\top h$ on an image with features $h$. This also tells us what to look for among the references: a large positive $d^\top h$ on an image for which the competing class won by a small margin.
+
+*Ropinski and Kranz* also rehearsed such edits during the original training of the classifier, a procedure they call *Edit-Ready Training* (ERT). For the error correction tasks, their net score is the fraction of targeted errors corrected on held-out images minus the fraction of originally correct images outside the target group that became incorrect. On the Entity-30 confusion task, ERT raised this score from 0.46 to 0.79 for Astra and from 0.44 to 0.74 for Opus. Averaged across the study's nine settings, which also included deliberate relabeling, full-test accuracy after editing still ended 3 to 4 percentage points below the unedited models for every training method.[[10]](#source-10)
+
+Those two observations are compatible. The fractions in the net score have different denominators. If a classifier makes 10 errors of the kind I want to fix and gets 10,000 other images right, correcting 8 of the 10 and spoiling 1% of the 10,000 gives a net score of $0.8-0.01=0.79$. I now have 92 more mistakes than I started with. These are illustrative counts, independent of the Entity-30 experiment.
+
+### Object Detection
+
+Suppose a detector misses a bird in a photograph. I would first examine its candidate boxes before any score threshold or suppression rule discards them. If one box fits the bird closely and its score falls just short of the threshold, we have a problem much like the one in @sec-classifier. If no candidate comes close to the bird, changing the class scores of those fixed boxes cannot give us an accurate location.
+
+There may also be a dozen boxes around the same bird. Raising the scores of all twelve could turn one missed detection into one correct detection and eleven false positives if all twelve survive postprocessing. *Wang* (2026) documents this failure in end-to-end detectors and describes an edit that singles out one candidate for each object instead of rewarding every nearby box that overlaps it.[[11]](#source-11)
+
+*Islam* (2026) studied a related problem: adding fine-grained classes to a detector trained on COCO, a dataset of objects in everyday scenes. An LLM wrote a program to set the weights for the new classes. With five examples per class, it beat fine-tuning the entire decoder by 11.2 and 12.3 F1 points on two of four datasets and tied on the others. F1 is the harmonic mean of precision and recall. At ten examples per class, fine-tuning matched or beat the direct edits.[[12]](#source-12)
+
+When *Islam* evaluated the new classes alongside the original ones, the average precision of the corresponding parent class fell by as much as 33.3 points. A separate classifier trained on the frozen feature extractor's outputs achieved a higher F1 score on every dataset than any of the methods that edited the head.[[12]](#source-12) If I wanted to distinguish species of birds, I would first use a second classifier to identify the species *after* the detector has found a bird.
+
+### Optical Character Recognition
+
+The example with `0` and `O` assumes that we have already isolated a character. A system that transcribes an entire page has to decide the order in which it reads the text and how to represent the layout. A single decision early in the output can affect the score on the whole page.
+
+*Hennara et al.* (2026) edited a small vision-language model on tasks that included document OCR and handwriting recognition. On a private English document test set, the best edit reduced the character error rate from 0.67 to 0.36, a relative reduction of about 46%. Character error rate counts insertions, deletions and substitutions, divided by the length of the reference transcription.[[13]](#source-13)
+
+*Hennara et al.* traced much of the improvement to the choice of output format at the first token. Imagine a reference containing a single word, `cat`, and a model that writes `<p>cat</p>`. Removing the markup eliminates seven insertions. The model read all three letters correctly the first time. None of the edits *Hennara et al.* retained changed the visual encoder or the component connecting it to the language model.[[13]](#source-13)
+
+I would score the `0` and `O` problem separately on isolated glyphs and in complete strings. In a dictionary word, context may settle the matter even if the glyphs are indistinguishable. In a randomly assigned alphanumeric identifier, that same preference for a plausible word could be a source of errors.
+
+### Noise and Contrast
+
+A change in imaging conditions can affect many classes in much the same way. I would expect this to be a promising case for an edit earlier in the network. A filter that measures a difference in intensity will give a weaker response when we reduce the contrast, irrespective of which object is in the photograph.
+
+In *WeightCode*, *Li et al.* (2026) supplied 64 labeled images exhibiting a particular corruption and 64 labeled clean images, with eight checks of candidate solutions. On an ImageNet ResNet-18, four programs for Gaussian noise and reduced contrast achieved net gains ranging from 8.84 to 17.62 percentage points. *Li et al.* define the net gain as the sum of the changes in accuracy on corrupted and clean images. The programs also kept clean accuracy on a separately collected dataset, ImageNetV2, within 0.89 percentage points of the original network.[[14]](#source-14)
+
+One of the edits *Li et al.* report for a smaller ViT illustrates what the program computed. For low contrast, it multiplied the zero-mean component of the filters that embed image patches by 1.45 and added a correction in an intermediate block that was active much more often on low-contrast patches than on clean ones.[[14]](#source-14) Subtract the mean from a filter and its coefficients sum to zero. Multiplying that part of the filter by a constant changes its response to spatial variation while leaving its response to a constant patch unchanged. We are back to the calculation with the Sobel filter.
+
+I have collected the field tests I would run on these systems in [Vision Systems in the Field](#sec-deployment), including automatic number plate recognition, inspection of manufactured parts and the reading of medical images.
+
+## Vision-Language-Action Models {#sec-vla}
+
+Put two parcels on a table with a bin at each end. Tell a robot, “Put the lighter parcel in the bin on your left.” Watch it move the heavier parcel to the bin on *my* left. Where would I start editing this network?
+
+A vision-language-action model (VLA) takes an instruction, images and, often, measurements such as the positions of the robot's joints. It predicts an action or a short sequence of actions. Depending on the design, the output may consist of tokens that a decoder converts to movements, continuous values such as increments in joint angles, or the result of several steps of a generative model. After the robot executes some or all of the movements, the policy gets another observation.
+
+I would begin with two identical sealed cartons. Exchange their contents without changing anything visible to the robot. If I expect it to choose the lighter one before touching either, I have given it an impossible task. A weighing scale, a legible label or permission to lift each carton and measure the effort changes the problem. In the last case, the first useful action is one that obtains information.
+
+### Words, Objects and Coordinate Systems
+
+Give the robot the readings from the scale. Exchange the readings, leaving the cartons and the instruction in place. Then hold the readings fixed and interchange *lighter* and *heavier*. Each change should reverse the choice of carton. Making both changes together should restore the original choice. I can run all four trials without moving either bin.
+
+Now change *your left* to *my left* and repeat the experiment with the speaker on the same side of the table as the robot and on the opposite side. Unless I tell the robot where the speaker is, one of these trials has the same problem as the sealed cartons. A useful test for a language edit is to ask for the very same movement using different words. A useful test for a camera calibration is to ask for a different movement using the very same words after moving the object.
+
+*Zhang et al.* (2026) let an LLM inspect a robot policy, $\pi_{0.5}$, and try its edits in a simulator. It received no new demonstrations. In the best of three sessions, changing 65 rows of the token embedding matrix raised success on 765 held-out paraphrases from 86.3% to 92.0%. There were 48 repairs and four regressions. Of the 765 instructions, 335 contained tokens whose embeddings had changed. Success on these rose from 74.3% to 87.5%. None of the other 430 trials changed its success or failure status.[[15]](#source-15)
+
+If the change concerns the meaning of a word, why not substitute a word the robot already understands? *Zhang et al.* tried replacement using the editor's own dictionary. It produced more regressions, but the difference in success rates between the two methods was not statistically significant at the 5% level. In 13 further sessions, the editor declined to keep an edit in 12. The one it kept did not show a significant gain on held-out trials.[[15]](#source-15)
+
+### Calibration of Movements
+
+Suppose a robot consistently reaches a little to the right of the parcel, irrespective of which words I use. There is one case in which I know exactly how to edit the policy. Let the last layer predict an *absolute position* $p=Wh+b$ for the gripper in Cartesian coordinates. Suppose calibration tells me the controller expects the same point expressed in a different coordinate system, $p'=Rp+t$, with rotation $R$ and translation $t$. Substitution gives
+
+$$
+p'=(RW)h+(Rb+t).
+$$
+
+I can change the last layer to $(RW,Rb+t)$ or put the coordinate transformation in the controller. I prefer the latter if I have access to it. I can then recalibrate the robot without touching the policy.
+
+There is a surprisingly easy mistake to make here. If the network predicts a *displacement* $p_2-p_1$, the translation cancels when I subtract the two transformed positions. Adding $t$ to the bias now introduces a spurious displacement at every step. If the network predicts joint angles, multiplying the output by the Cartesian rotation matrix has no such justification. I need to know what the numbers mean, in what units, and which conversions the controller already performs.
+
+*Koterov et al.* (2026) report an experiment with SmolVLA in which the base of a simulated robot arm was misplaced. The editing procedure identified this and two other numerical errors in the setup. Success on a held-out grasping task went from 15 of 60 episodes to 49 of 60. The authors also report a small exploratory trial on hardware. Attempts to make the robot reach for a cube outside its trained workspace or grasp a cup by its handle failed.[[16]](#source-16)
+
+### Reuse of an Editing Program
+
+Suppose I rotate the camera above the table. In a simulator, I can render two images of exactly the same state, one from each camera position. Let $h_i$ and $\tilde h_i$ be their respective features at the input to a visual projection $W$. The original policy itself supplies a target. I can ask for
+
+$$
+(W+\Delta W)\tilde h_i\simeq Wh_i.
+$$
+
+This is the multiple-correction problem of @sec-protected, with desired changes $W(h_i-\tilde h_i)$. If I also require the original camera to work, I can add $\Delta W h_i\simeq 0$. I may have just made the problem much harder. An image of a carton at the left of one camera's field of view can look much like the image of a different carton under the other camera. The two required movements may disagree.
+
+*Kim et al.* (2026) used paired views in this fashion. Under camera rotation, SmolVLA succeeded in 59.6% of trials before editing. Copying an update computed on other tasks gave 58.0%. Running the same editing program on each task's own images gave 77.7%.[[17]](#source-17)
+
+There is also an intermediate possibility. Estimate a common update using several tasks and try it on tasks that supplied no images for calibration. *Kim et al.* found gains in seven of eight settings. In three of those seven, success fell on clean images. For a robot that switches between cameras, both sets of numbers belong in the specification.[[17]](#source-17)
+
+### Closed-Loop Behavior
+
+I can replay a recording of a successful grasp and measure how closely the edited robot reproduces each action. Halfway through the recording, its fingers might have knocked the carton over. The next frame in my recording still shows the carton upright.
+
+Let $F$ denote one step of the original closed loop, including the policy and the response of the world. Include in the state any history the policy needs. Write $G$ for the edited loop. Assume for the moment that the dynamics are deterministic, the initial states agree and, throughout the region visited by either trajectory,
+
+$$
+\begin{aligned}
+\|G(s)-F(s)\|&\le\epsilon,\\
+\|F(s)-F(u)\|&\le L\|s-u\|.
+\end{aligned}
+$$
+
+Let $s_t$ and $s'_t$ be the original and edited states and $d_t=\|s'_t-s_t\|$. Add and subtract $F(s'_t)$ when comparing the next states. The triangle inequality gives
+
+$$
+\begin{aligned}
+d_{t+1}&\le \|G(s'_t)-F(s'_t)\|+\|F(s'_t)-F(s_t)\|\\
+&\le \epsilon+Ld_t.
+\end{aligned}
+$$
+
+Starting at $d_0=0$ and substituting repeatedly gives
+
+$$
+d_T\le\epsilon\sum_{j=0}^{T-1}L^j.
+$$
+
+For $L<1$, the bound never exceeds $\epsilon/(1-L)$. For $L=1$, it grows linearly. For $L>1$, the bound can become useless very quickly. There is a more immediate difficulty. Replaying the recording estimates discrepancies at $s_t$. The first term in the calculation needs a bound at $s'_t$, including states the original robot never visited. Nor is a bound on the action alone a bound on the resulting state. A small change near the edge of the carton can decide whether the gripper makes contact at all.
+
+I would run both policies in simulation from the same initial conditions, letting each generate its own trajectory. I would vary the positions of the cartons, the instructions, the lighting and the load. I would count wrong selections, dropped cartons, collisions and requests for intervention separately. A successful delivery after a collision is still a collision. On hardware, I would start with supervised trials, independent limits on motion and force, and a means of stopping the robot that does not depend on either policy.
+
+## Regression Testing
+
+For each of the 765 instructions in the robot experiment, we know whether the original policy succeeded and whether the edited policy succeeded. I would ask for that pairing in any evaluation of an edit. There is a simple reason why subtracting two reported accuracies will not do.
+
+Consider two classifiers evaluated on the same 10,000 examples. The original gets 9,500 right, and the edited one gets 9,550 right. I would like to see the following table before deciding whether to keep the edit. The numbers are an example.
+
+| Original Prediction | Edited Correct | Edited Incorrect | Total |
+|:--------------------|---------------:|-----------------:|------:|
+| Correct | 9,300 | 200 | 9,500 |
+| Incorrect | 250 | 250 | 500 |
+| Total | 9,550 | 450 | 10,000 |
+
+Accuracy rose from 95% to 95.5%. Of the examples the old classifier got right, the new one gets $200/9{,}500$, or about 2.1%, wrong. The same two accuracies would have resulted had the edit corrected 50 mistakes and introduced none.
+
+Let $f$ and $f'$ denote the original and edited predictions. The probability I want to bound is
+
+$$
+\rho=\Pr\big[f'(X)\ne Y\mid f(X)=Y\big],
+$$
+
+where $(X,Y)$ is an input and its correct label drawn from the population of interest. The constraints in @sec-protected let us guarantee retention on a specified collection of examples. To estimate $\rho$, I need a fresh sample. If I have tried several edits and chosen the one with the fewest regressions on a set of examples, I have already used those examples to choose the weights.
+
+Suppose we fix the edit, draw $N$ independent examples from the population the original classifier gets right and observe no regressions. For a regression probability of $\rho$, the probability of this observation is $(1-\rho)^N$. Equating this to 0.05 and solving gives the one-sided 95% upper confidence bound for zero observed regressions:
+
+$$
+\begin{aligned}
+\rho_{\rm upper}&=1-0.05^{1/N}\\
+&\simeq\frac{-\log(0.05)}{N}\simeq\frac{3}{N}.
+\end{aligned}
+$$
+
+| Independent Examples | Observed Regressions | Approximate Upper Bound |
+|---------------------:|---------------------:|------------------------:|
+| 300 | 0 | 1% |
+| 3,000 | 0 | 0.1% |
+| 30,000 | 0 | 0.01% |
+| 300,000 | 0 | 0.001% |
+
+Three thousand crops of the same handwritten page will tell us little about the next writer. For a study of handwriting, I would separate writers before selecting the examples for the edit. For video, I would split by recording or event rather than randomly distributing adjacent frames across the two sets. The independent unit in the calculation has to match the sampling procedure.
+
+A hundred paraphrases of a single instruction test sensitivity to wording rather well. They give us only one task. I would report the results by task as well as by utterance. For a forecast, I would pair the errors by issue date and horizon, keeping a spell of bad weather together when estimating uncertainty. For the robot, I would pair initial conditions and vary the trials within each condition. The calculation in the table assumes independence and a binary outcome. It cannot turn overlapping forecasts into independent trials.
+
+Even the definition of an error needs some care. I would record the change in the predicted probability of delay on each parcel, the change in the decision to expedite it and the eventual cost separately. For a language model, two different explanations can both be correct. For the book search, several rankings may satisfy the reader. Forcing the edited system to reproduce every earlier output is an easy way to rule out improvements.
+
+## Deployment on Existing Hardware
+
+One reason I would bother to compute an edit to the weights is that I may already have a processor running the network within the available time. A second classifier, however small, may require copying an intermediate tensor from the accelerator to the host. An edit to the existing head can leave the tensor dimensions and the sequence of operations unchanged. I would still check what the compiler put on the device.
+
+The coordinate change for the gripper in @sec-vla acted on the output of a network. A change of units in a table, or a change of sensor on a machine, acts on the input. The order of the matrix multiplication reverses. Suppose the old camera supplied a vector $x$ of color values at each pixel. A replacement supplies $u$, and calibration gives us $x=Au+c$. Let the first layer compute $Wx+b$ at each pixel, as a $1\times1$ convolution would. Substitution gives
+
+$$
+W(Au+c)+b=(WA)u+(Wc+b).
+$$
+
+I can replace $W$ by $WA$ and $b$ by $Wc+b$. Under the assumed color transformation, the rest of the network receives exactly the values it would have received from the old camera. This is one of the few examples here where I can make a statement about *every* input. The algebra is exact in real arithmetic. Whether the two cameras obey that equation is an empirical question. If the replacement clips the red channel, two distinct values of $x$ may give us the same $u$.
+
+Even a correct edit can disappear when we convert the weights to integers. Suppose the device represents a weight $w$ by $0.05\,\operatorname{round}(w/0.05)$. Editing $0.105$ to $0.117$ changes the floating-point model. Both round to $0.10$ on the device. Changing the scale to retain the edit can in turn change other weights that share that scale, including weights we had left untouched.
+
+On a language model server, I would check what survives between requests. Suppose it caches the keys and values computed for a common prefix. If I edit an embedding used in the prefix, those cached values may belong to the wrong model. I would compare generation with a fresh cache and with the cache populated before the edit. A change confined to an untied output head leaves the earlier attention computations alone. The distinction determines what I have to invalidate.
+
+I would keep the program that computes the edit with the exact model it expects, including the preprocessing parameters, decoder and quantization scales. I would run both compiled versions on the same inputs, initially letting only the original act on the results. I would inspect a sample of their agreements too. A reviewer shown only the disagreements will never discover the plates both versions missed. For that, I need an independent count of the vehicles that passed the camera.
+
+The same comparison becomes harder when the output changes what happens next. A second policy can predict a movement while the first one runs the robot. It cannot tell me whether the movement would have succeeded. A delivery predictor running silently can tell me how often it disagrees with the dispatcher. It cannot tell me what would have happened to the parcels the dispatcher sent by a faster service. For that comparison, I need a credible model of the intervention or, where appropriate, a controlled trial.
+
+I would also limit the first deployment to the circumstances in which I tested the edit. Suppose it corrects errors on an infrared camera and degrades the readings on a color camera. If the system knows which camera supplied each image, it can select the appropriate head without having to infer the camera type from the image. I would keep the old compiled model available for rollback, together with its decoder and thresholds, and record which version produced each decision.
+
+For a recurring problem, I would ask the LLM to produce a procedure I could run again, specifying which measurements determine the edit and when to decline it. If the procedure depends on a particular camera's color calibration, I can supply the calibration of the next camera. If it depends on a feature direction computed from the current classifier, I have to estimate that direction again when I replace the classifier. Copying the same numbers into an identically shaped matrix assumes that the new network uses the same coordinates for the same concepts.
+
+## Sequential Edits {#sec-sequential}
+
+I am more interested in the hundredth edit than in the first. A postal service revises its tariff again. A bookseller adds another edition. An OCR system that now distinguishes `0` from `O` still confuses `1` with `I`. The robot responds to *stow* in one instruction and encounters it in another. Each correction becomes part of the specification for the next one. Occasionally the new specification explicitly supersedes the old one.
+
+Here is an experiment I would like to run. Start with the same model for all the methods. For the first correction, supply 1, 2, 5, 10, 20 and 50 examples in each direction of a confusion, in separate runs. Give every method the same reference cases and the same budget for trying candidates. Count the examples the editor inspects when deciding whether to keep a candidate. An editor with five labeled examples and permission to try a thousand variants in a simulator has had quite a bit of additional feedback.
+
+For a fixed representation, I would compare @eq-projected, the margin constraints in @eq-margin where applicable, gradient-based fine-tuning of the head and a separate classifier on frozen features. I would also allow an LLM to inspect and edit any layer. For each task, I would include the simplest alternative that leaves the network alone: a dated tariff lookup, a recalibration, a dictionary substitution or a coordinate transformation. Where the runtime constrains the choice, I would measure memory, latency and accuracy on the compiled versions.
+
+Now apply the remaining corrections in several orders. Let $A_{ij}$ be the fraction of held-out tests for correction $i$ that pass after edit $j$. Keep a row for the original task and a column for the unmodified network. Reading across a row tells me when an earlier repair was lost. Reading down a column tells me what else changed when I made a particular edit. The entries with $j<i$ are interesting too. An earlier edit may have solved a problem before I ever showed it to the editor.
+
+I would keep the individual outcomes behind each entry. Otherwise, two errors that trade places will leave the matrix unchanged. Where a rule has changed, I would date the tests. Yesterday's allowance should still apply to yesterday's invoice. I would reserve a separate final test set, since repeated inspection of this matrix will almost certainly influence my choice of editing procedure.
+
+For the projected update, I can monitor the rank of the protected span and the lengths of the projected error vectors. A short vector requires a large weight change for the same correction. I would compare an ordinarily trained network with one trained to accommodate later edits. If the latter does better, I would like to know whether a fixed numerical procedure can exploit the representation as well as the LLM does.
+
+The two biases in the shipping example are still my favorite test of a claim about learning from a handful of examples. I could give the editor a million parcels weighing less than 5 kg and it would still have no evidence from those parcels that the maximum charge was 10. One sentence in the tariff settled the matter. When an LLM writes a useful network from a few rows of data, I want to know what played the role of that sentence.
+
+## Vision Systems in the Field {#sec-deployment}
+
+A parking garage installs a second camera at the exit. Each camera runs its own copy of the recognition software. The cameras photograph the same car a fraction of a second apart. One reads the number plate correctly and the other reads a `B` as an `8`. I would interchange the two plate images at the input to the recognizers and run OCR twice more. If both recognizers fail on the same image, I would start by comparing the images. If one recognizer fails on both, I would compare the two deployed models and the code that prepares their inputs.
+
+These are proposed field tests. In each case, I have tried to identify what information a few examples could supply, what computation I would change and which previously correct decisions I would be most worried about losing.
+
+### Automatic Number Plate Recognition
+
+An automatic number plate recognition (ANPR) system has to find a plate, read it and associate the reading with the correct vehicle. Suppose the exit record for a car contains the number of the motorcycle alongside it. The system may have read both plates perfectly. I would keep the original frames and the assignments of plate boxes to vehicle boxes so that I could check this possibility before collecting examples of misread characters.
+
+For a transcription error, I would start with the image of the plate that the recognizer received. Run the same recognizer on a manually cropped and straightened image from the original frame. If the last digit reappears, examine the plate detector's box and the transformation that straightens the plate. If the plate occupied too few pixels for anyone to read the digit, try another frame. If glare has saturated a patch of the image, a second exposure may tell us which strokes were there. A change of weights can at best make a more informed guess from the remaining evidence.
+
+Now suppose we have legible crops and the error persists. I would collect examples of `B` read as `8` and `8` read as `B`, along with correctly read examples of both characters in the same typeface. I would repeat this for `0` and `O`, `1` and `I`, `5` and `S`, `2` and `Z`, and `6` and `G`, wherever the alphabet permits both characters. Correct readings in the troublesome font make better tests of the edit than a collection of unrelated, easily recognized digits.
+
+For a recognizer that assigns character scores to successive positions along the image, I would examine the scores *before* decoding. Suppose the correct sequence is among the alternatives the decoder considers. If the registration format requires a letter at that position, I can use that information when choosing a sequence. I would first test this rule on temporary plates, other jurisdictions and formats in which the same position admits a digit. A rule that applies to one series of registrations has no business changing the visual score of every `8` the network will ever see.
+
+If the visual scores themselves are wrong, I would align the known transcription with the sequence of scores and extract the feature vectors at the offending positions. For a linear character head, these are the vectors I would use in @eq-margin. I would also protect examples of other characters with small margins against `B` or `8`. In a recognizer that uses a blank symbol to separate repeated characters, I would include strings such as `88` and `BB`. Increasing the score of `8` at the intervening blank can turn two correctly recognized digits into one when the decoder collapses consecutive repetitions.
+
+Suppose I let the editor change only the two rows for `B` and `8`. Write $d^\top$ for the change to the row for `B` and subtract the same vector from the row for `8`. The gap $z_{\mathtt{B}}-z_{\mathtt{8}}$ changes by $2d^\top h$. If a `B` lost by 0.6 and I want it to win by at least 0.2, I need $d^\top h\ge 0.4$. An `8` that lost by the same amount gives me the opposite inequality, $d^\top h\le -0.4$, on its own feature vector. If the two vectors are identical, I can reject this proposal before running a single plate through the edited model.
+
+Even when the inequalities hold, a sequence decoder can choose a different string. I would run the decoder from the beginning, let it combine readings from different frames of the same vehicle and inspect the final result. For each vehicle passage, I would compare the original and edited systems on the complete plate, including the choice of vehicle. I would keep a separate count of occasions on which the system declined to give a reading. Here is a hypothetical day's traffic:
+
+| Outcome per Passage | Original | Edited |
+|:--------------------|---------:|-------:|
+| Correct number assigned to the correct vehicle | 9,600 | 9,670 |
+| Incorrect number or vehicle | 20 | 50 |
+| Referred for manual reading | 380 | 280 |
+| Total | 10,000 | 10,000 |
+
+The fraction of passages handled correctly without assistance has gone up from 96% to 96.7%. There are 100 fewer manual readings and 30 more wrong assignments. Let $C_r$ be the cost of reviewing a passage and $C_w$ the expected cost of accepting a wrong assignment. If these are the only costs that differ, the change in cost is
+
+$$
+\Delta C = 30 C_w - 100 C_r.
+$$
+
+The edit saves money only if $C_w/C_r < 10/3$. For a system that bills the registered owner, I would set an upper limit on the rate of wrong assignments first. I would then compare how many readings each system can accept automatically while meeting that limit.
+
+### Video Surveillance and Traffic Analysis {.case-list}
+
+A detector may mistake the same tree for a person every afternoon. A thousand frames of that tree give us little evidence that an edit will work on another tree. I would include clips of people walking in front of it, particularly when the person is partially hidden by the foliage. If an edit suppresses everything in that part of the image, it will pass a test containing only the empty scene. I would also replay the same scene with a slightly shifted crop to check whether the correction depends on the location of the tree in the frame.
+
+I would distinguish several other failures that might all arrive as a report of a missed or spurious event:
+
+| Report | First Comparison | Regression Test |
+|:-------|:-----------------|:----------------|
+| People disappear at night | Compare the original images with the resized inputs and inspect candidate scores before thresholding. Try an exposure correction and a change to the early filters separately. | Missed passages at dusk and at night, and false alarms from moving shadows by day |
+| Small vehicles disappear at the far end of a road | Run the detector on a crop at the original resolution. If this restores the missing boxes, compare tiling the image with changing the features used for small objects. | Recall by distance, duplicate detections at tile boundaries and processing time per frame |
+| A box around a truck cuts off its trailer | Compare the predicted box with the annotation convention for articulated vehicles before editing the coordinates predicted by the localization head. | Box overlap for short trucks and assignments of neighboring vehicles to lanes |
+| Two pedestrians produce one detection | Inspect the boxes before the rule that suppresses overlapping detections. If both are present, vary that rule first. | Missed pairs and duplicate counts of single pedestrians |
+| A bus is counted twice after passing behind a sign | Check whether the tracker started a new trajectory when the bus reappeared. Replay the same detections with different association rules. | Double counts and merges of two buses following one another |
+| A parked vehicle triggers a wrong-way alert | Inspect the sequence of positions used to estimate direction and the mapping from image coordinates to the road. | False alerts on stationary vehicles and missed slow reversals |
+
+For a live alarm, I would count false alarms per camera-hour, missed events and time to first alert. For a search through recorded video, I would count relevant incidents found within the number of clips a person is willing to inspect. If the search index samples one frame every few seconds, a short event may fall entirely between samples. Editing the detector on the indexed frames cannot fix that omission.
+
+### Workplace Safety
+
+Suppose a helmet classifier accepts yellow baseball caps and rejects black safety helmets. If I supply only yellow caps and black helmets, the editor can correct every example by reversing the color rule. I would add yellow helmets and black caps, then compare the score for a helmet with that for a cap while holding color fixed. I would repeat the comparison for colors absent from the correction set. I would fit a linear classifier to the frozen features and test it on workers and helmets absent from the correction set. If it can distinguish the two shapes, I would try a constrained edit to the existing head.
+
+There is a second error that a collection of cropped heads will never reveal. The detector may find a helmet in a worker's hand and assign it to the worker's head. I would test the complete system on people carrying helmets, people standing close together and people whose heads are hidden. A hidden head gives us insufficient evidence to declare either compliance or a violation. For a safety inspection, I would report the fraction of encounters we could assess alongside the fraction of violations we missed.
+
+### Manufacturing and Quality Inspection
+
+Consider an inspection camera looking for scratches on machined parts. A new cutting tool leaves a harmless pattern of parallel marks. An inspector can supply examples of acceptable parts the camera has started rejecting. Before I use them to change the decision boundary, I would ask for a scratched part with the new finish. Otherwise, suppressing every response to the new finish is a perfectly good solution to the problem I gave the editor.
+
+If the model produces a map of defect scores, I can compare patches containing the tool marks alone with patches where a scratch crosses them. I would test a change to the layer that scores each patch and inspect what happens to the predicted length of the scratch. A small decrease at a few points can split one long defect into several short ones, each below the rejection threshold. The factory ships a part, so I would count defective parts shipped and acceptable parts rejected, keeping entire production lots out of the editing set for this test.
+
+The converse problem occurs in printed circuit board inspection. A revised board layout may deliberately leave a component position empty. If the revision identifier determines which positions should be populated, I would change the inspection specification for that revision. Teaching the detector to ignore an empty position could allow a missing component on the old board to pass inspection.
+
+### Document Processing and Financial Records
+
+Suppose an invoice reader returns the subtotal as the amount due after a supplier changes its layout. I would look for both amounts in the transcription. If the transcription is correct, the useful positive and negative examples are *on the same invoice*. One amount belongs in the field and the other does not. I would examine the features used to score each candidate, including its position relative to the label, and try an edit to the field selector.
+
+An invoice with no taxes or discounts may have the same number in both places. Such a document gives us no evidence from the answer alone that we selected the right field. I would deliberately include cases where the amounts differ, credit notes with negative totals and invoices with more than one currency. I would score the amount, sign and currency together and retain the location of the supporting text for review.
+
+A decimal point lost while shrinking the page calls for a different experiment. Read a high-resolution crop of the amount and compare it with the page transcription. If the point survives in the crop, a second pass over selected fields may be cheaper than processing every page at a higher resolution. I would compare the extra time per document with the number of incorrect amounts accepted automatically.
+
+### Retail, Warehousing and Logistics
+
+A shop may stock two packages that differ only in the small print specifying the weight. I would first ask a classifier to distinguish the packages in crops large enough to read that print. If the full image classifier cannot tell them apart but the crop classifier can, I would compare a second pass over the label with an edit to the product classifier. I would keep old and new packaging for both sizes in the test. The cost of substituting the wrong item at checkout can differ from the cost of asking for a barcode scan.
+
+In a warehouse, a camera may read the right shipping label and route the wrong parcel. I would follow one pair of adjacent cartons from the instant the camera sees the labels to the instant the conveyor diverts a carton. An association error at the camera and a timing error at the diverter can produce identical complaints. Replaying the saved label readings and timestamps lets us test the routing calculation independently of OCR. For a genuine character confusion, I would score complete identifiers and count misrouted parcels, including those for which a plausible but incorrect reading passed the format check.
+
+### Medical Imaging
+
+Suppose a hospital replaces a scanner and a system that marks suspicious regions for a radiologist starts marking a strip along the image boundary. I would compare the pixel values, orientation and padding presented to the model by the two image readers. If the new reader fills unused pixels differently, we can reproduce the old preprocessing and compare the two sets of marks without collecting a new diagnostic label.
+
+If an edit to the model still seems warranted, I would ask for independent clinical review of cases near that boundary. A rule that removes every mark in the strip will also remove a genuine finding there. I would separate patients across datasets, hold out scanners and sites, and compare sensitivity at a fixed number of false marks per examination, including a separate result for findings near the boundary. A few corrected cases would justify a candidate for retrospective evaluation. Any change affecting patient care would require clinical validation and the applicable approval process before use.
+
+### Agriculture and Environmental Monitoring
+
+Consider a sprayer that distinguishes weeds from crops. A new crop variety may resemble a weed at an early stage of growth. I would collect images of both growing in the same soil and, where possible, side by side. If the model has learned the position of the planting row, examples of weeds *in* the row and crops just outside it will be more informative than additional examples from the centers of well-separated rows.
+
+An edit to a segmentation model changes which pixels it assigns to each plant. I would project the resulting mask onto the ground and account for the width of the spray and the distance traveled between exposure and actuation. A correct mask applied late can damage the next plant. Before operating the sprayer, I would replay the decisions with the nozzles disabled and estimate the crop area exposed and the weed area missed on fields and growth stages withheld from editing.
+
+For a wildlife camera, the recurring error might be a moth near the infrared illuminator classified as a distant bird. I would compare a single-frame edit with a classifier that can see a short sequence. I would hold out entire camera locations and count visits by species. Otherwise, one persistent moth and one bird that stays in view for an hour can dominate the result.
+
+### Further Applications and Regression Tests {.case-list}
+
+The following cases illustrate some less obvious choices of what to edit and what to measure. In several of them, I would expect the comparison with an ordinary software change to settle the matter.
+
+| Application | Candidate Correction | Test I Would Run |
+|:------------|:---------------------|:-----------------|
+| Electricity and water meters | Rescore a digit caught between two positions on a rotating drum using adjacent digits as context. | Compare complete readings across rollovers and meter replacements. Count incorrect bills that passed the consistency checks. |
+| Postal sorting | Edit the character scores for a recurring handwriting confusion and compare with reranking addresses using a directory. | Hold out writers and routes. Include new addresses missing from the directory and count letters sent to the wrong route. |
+| Maps from aerial photographs | Test a change to the segmentation head where dark roofs are classified as water. | Hold out entire geographic regions. Measure missed flooded area as well as dry land marked as flooded. |
+| Power line inspection | Compare a crop at native resolution with an edit for cracked insulators against bright backgrounds. | Hold out towers and flights. Count missed damaged components and unnecessary inspections per kilometer. |
+| Construction surveys | Correct a mask that includes a stockpile's shadow when estimating its volume from depth measurements. | Compare volume errors against independent surveys at different sun angles, including slopes facing away from the camera. |
+| Recycling | Distinguish crushed cans from shiny wrappers using a second classifier on crops of uncertain objects. | Measure the purity of the sorted material and the fraction of recoverable material discarded at operating belt speed. |
+| Warehouse robotics | Change the scores of candidate grasps for transparent packages. Compare with a change in illumination. | Replay recorded scenes, then test in a controlled enclosure. Count dropped items and contacts with neighboring packages. |
+| Accessibility | Edit the reading order assigned to columns on a menu before sending the text to a screen reader. | Check whether each price and dietary warning is read with the correct dish, even when every word is transcribed correctly. |
+| Sports analysis | Compare a ball detector edit with a change to the tracker when a ball crosses a white advertising board. | Hold out venues and count missed plays and false trajectories rather than isolated missed frames. |
+| Visual search | Rerank visually similar spare parts using the shape of the connector. Compare with editing the shared image encoder. | Check whether the correct part remains in the first few results for old queries. If the encoder changes, test new queries against the stored vectors before deciding whether to rebuild the index. |
+
+## References {.unnumbered}
+
+1. Rikiya Takehi, Jayden Teoh, Alex Zhang, and Omar Khattab (2026). [Sparks of Weight-Space Programming: LLMs can natively read & write neural network weights](https://rikiyat.github.io/blog/weight-space-programming){#source-1}. Blog post, November 2026.
+
+2. Hyunjong Ok and Jaeho Lee (2026). [Weight-Space Programming Doesn't Need Transformers](https://arxiv.org/abs/2611.22055){#source-2}. arXiv:2611.22055.
+
+3. Luis Sobrecueva Menendez (2026). [Knowledge or Memorisation? Weight-Space Programming on Post-Cutoff Tabular Data](https://arxiv.org/abs/2612.26234v1){#source-3}. arXiv:2612.26234v1.
+
+4. Janis Zenkner, Christian Bartelt, Markus Herre, and Mihail Birsan (2026). [Neural Engineering with Weight-Space Programming: Efficient Tabular Predictors Built by LLMs](https://arxiv.org/abs/2612.01168v1){#source-4}. arXiv:2612.01168v1.
+
+5. Kevin Meng, David Bau, Alex Andonian, and Yonatan Belinkov (2022). [Locating and Editing Factual Associations in GPT](https://arxiv.org/abs/2202.05262v5){#source-5}. NeurIPS 2022. arXiv:2202.05262v5.
+
+6. Nikolai Bolik and Artur Andrzejak (2026). [Weight-Space Programming as Knowledge Editing: An Exploratory Study of Agent Strategies](https://arxiv.org/abs/2612.36214v1){#source-6}. arXiv:2612.36214v1.
+
+7. Seungki Hong and Taekwang Jang (2026). [Beyond Loop Escape: Recurrent Horizon Truncation and the Limits of Feature Hijacking in LLM Weight-Space Editing](https://arxiv.org/abs/2612.19633v1){#source-7}. arXiv:2612.19633v1.
+
+8. Firoj Paudel (2026). [PAWP-TTS: Phoneme-Aware Weight Programming for Compact Bilingual English-Nepali Speech Synthesis](https://arxiv.org/abs/2611.29455v2){#source-8}. arXiv:2611.29455v2.
+
+9. Christoph Metzl, Kianusch Vahid Yousefnia, and Tobias Bölle (2026). [Can LLM Agents Add Forecast Skill by Editing Network Weights? Lessons from a Thunderstorm-Nowcasting Experiment](https://arxiv.org/abs/2612.35333v1){#source-9}. arXiv:2612.35333v1.
+
+10. Timo Ropinski and Sebastian Kranz (2026). [Training Vision Models for LLM-Driven Weight-Space Programming](https://arxiv.org/html/2611.26408v1){#source-10}. arXiv:2611.26408v1.
+
+11. Chien-Yao Wang (2026). [Reparameterizing Your Object Detectors for Weight Space Programming](https://arxiv.org/html/2611.29882v1){#source-11}. arXiv:2611.29882v1.
+
+12. Khayrul Islam (2026). [Gradient-Free Few-Shot Adaptation of Vision Models via Agentic Coding](https://arxiv.org/abs/2611.28105){#source-12}. arXiv:2611.28105.
+
+13. Khalil Hennara, Muhammad Hreden, Sara Chrouf, and Safwan AlModhayan (2026). [Edits Without Abilities: Weight-Space Programming on a Small Vision-Language Model](https://arxiv.org/pdf/2611.39858){#source-13}. arXiv:2611.39858.
+
+14. Bo Li, Taoyong Cui, Bob Zhang, Mengran Li, Chengyang Zhang, Yang Zhang, Pheng Ann Heng, Wanli Ouyang, Pengfei Li, Luxia Zhang, Zhenfei Yin, Yingcheng Wu, and Ling Yang (2026). [WeightCode: Installing New Capabilities into Neural Networks via Weight-Space Programming](https://arxiv.org/html/2611.25476v1){#source-14}. arXiv:2611.25476v1.
+
+15. Jusheng Zhang, Keze Wang, and Liang Lin (2026). [Can LLMs Debug Robots by Editing Their Weights?](https://arxiv.org/abs/2611.09376v1){#source-15}. arXiv:2611.09376v1.
+
+16. Denis Koterov, Anukriti Singh, Kasra Torshizi, and Pratap Tokekar (2026). [Patch, Don't Retrain: Can LLM Agents Program the Weights of a Complex Robot Policy?](https://arxiv.org/abs/2612.10458v1){#source-16}. arXiv:2612.10458v1.
+
+17. Hankyeol Kim, Jinwoo Park, Woojun Lee, Jaeik Park, and Pilsung Kang (2026). [WSP4VLA: Cross-Task Generalization in Weight Space Programming for Vision-Language-Action Models](https://arxiv.org/abs/2612.41035v1){#source-17}. arXiv:2612.41035v1.
