@@ -26,9 +26,9 @@ Consider a dashboard that one must inspect every morning to determine whether so
 
 Given sufficient computational intelligence, this arrangement seems increasingly unnecessary.
 
-I believe that we are witnessing the beginning of a transition towards a fundamentally different model of **Human-Computer Interaction (HCI)**.
+I believe that we are witnessing the beginning of a transition toward a fundamentally different model of **Human-Computer Interaction (HCI)**.
 
-I shall call this model **Alert-Native Computing**.
+I will call this model **Alert-Native Computing**.
 
 ## 2. The Alert-Native Computing Hypothesis
 
@@ -62,7 +62,7 @@ Each of these activities might require interaction with a different graphical ap
 
 An autonomous agent with appropriate access to the underlying information can perform many of these operations directly. The agent can consume structured telemetry, execute queries, formulate hypotheses, conduct diagnostic experiments and examine their results. The corresponding dashboards become optional representations of the information and reasoning involved in the investigation. The agent could eventually generate a consolidated explanation containing the diagnosed problem, supporting evidence, estimated consequences and proposed remediation. **This observation generalizes to a considerable class of software systems.**
 
-Much of what we currently recognize as a user interface exists because the human is the principal interpreter and operator of the underlying computational system. *As this responsibility migrates towards autonomous agents, the economic justification for constructing and maintaining elaborate human-facing applications begins to change.*
+Much of what we currently recognize as a user interface exists because the human is the principal interpreter and operator of the underlying computational system. *As this responsibility migrates toward autonomous agents, the economic justification for constructing and maintaining elaborate human-facing applications begins to change.*
 
 ## 4. From Interactive Software to Persistent Delegation
 
@@ -334,7 +334,7 @@ These correspond respectively to polynomial, exponential and logarithmic converg
 
 There may also exist operational domains exhibiting threshold effects, where significant reductions in human attention become possible only after an autonomous system acquires a particular capability.
 
-Determining the convergence behaviour, establishing the irreducible lower bound and identifying the computational characteristics responsible for such thresholds are substantive open research problems.
+Determining the convergence behavior, establishing the irreducible lower bound and identifying the computational characteristics responsible for such thresholds are substantive open research problems.
 
 One mathematical difficulty is that autonomous capability is inherently multidimensional. The convergence rates proposed above depend on how we parameterize $k$. A rigorous treatment would therefore require an operationally meaningful capability measure before comparing convergence rates across systems.
 
@@ -513,7 +513,7 @@ $$
 
 Under standard stationary, pooled-service assumptions, sustained stable operation requires $\rho < 1$.
 
-Real organizations will exhibit considerably more complex behaviour. Human expertise is heterogeneous. Decision-making authority is distributed. Some requests have strict deadlines, others can be postponed. Alert arrivals may be correlated, particularly when multiple agents observe the consequences of a common underlying failure.
+Real organizations will exhibit considerably more complex behavior. Human expertise is heterogeneous. Decision-making authority is distributed. Some requests have strict deadlines, others can be postponed. Alert arrivals may be correlated, particularly when multiple agents observe the consequences of a common underlying failure.
 
 Consider a distributed system suffering a major infrastructure failure. Hundreds of agents might independently identify different consequences of the same failure and request human intervention. The underlying problem may require only one human decision. *An alert-native architecture must therefore support causal aggregation, deduplication and coordination across agents.* Furthermore, the collective value of human attention may depend on the current demand for that attention.
 
@@ -540,7 +540,7 @@ These processes can determine whether the observation is meaningful, investigate
 
 A human-directed alert should normally contain the information required to make a particular decision. This includes the delegated objective, the observed condition, supporting evidence, the operations already attempted, the remaining feasible actions, the consequences of those actions and the reason human participation is required.
 
-Where appropriate, the alert should communicate the response deadline and the behaviour of the autonomous system if no response is received. The human should be able to make a decision without independently reconstructing the entire history of the problem.
+Where appropriate, the alert should communicate the response deadline and the behavior of the autonomous system if no response is received. The human should be able to make a decision without independently reconstructing the entire history of the problem.
 
 This distinction allows us to identify several types of human-directed interactions.
 
@@ -735,7 +735,7 @@ Consider the surveillance example again. An operator receiving an incident alert
 
 A different incident may require an entirely different presentation.
 
-This suggests that a considerable proportion of contemporary dashboards could evolve into ephemeral, dynamically generated computational artefacts.  *Reliable generative interfaces will require formal semantic data models, validated queries, deterministic computations, access-control mechanisms and trustworthy visualization primitives.*
+This suggests that a considerable proportion of contemporary dashboards could evolve into ephemeral, dynamically generated computational artifacts.  *Reliable generative interfaces will require formal semantic data models, validated queries, deterministic computations, access-control mechanisms and trustworthy visualization primitives.*
 
 *The presentation layer may become increasingly dynamic while the underlying semantic and computational infrastructure becomes more rigorously specified.*
 
@@ -785,7 +785,7 @@ An organization may find it economically preferable to consume a substantial amo
 
 ## 15. Making the Hypothesis Falsifiable
 
-The Alert-Native Computing Hypothesis is ultimately an empirical hypothesis. The mathematical monotonicity result establishes a property of an idealized optimization problem under explicit assumptions. *It does not establish that actual autonomous systems will achieve the predicted behaviour.*
+The Alert-Native Computing Hypothesis is ultimately an empirical hypothesis. The mathematical monotonicity result establishes a property of an idealized optimization problem under explicit assumptions. *It does not establish that actual autonomous systems will achieve the predicted behavior.*
 
 Consider a collection of comparable operational workflows implemented using conventional graphical applications, interactive artificial intelligence assistants and persistent autonomous agents with exception-driven human participation. These implementations should be evaluated under equivalent operational objectives, environmental conditions, workloads, computational budgets and safety requirements.
 
@@ -827,7 +827,7 @@ The experimental design must account for the possibility that missed events rema
 
 The complete human cost of operating the system must be measured, including costs that have migrated into activities less visible than ordinary interface usage.
 
-## 16. An Emerging Research Programme
+## 16. An Emerging Research Program {#an-emerging-research-programme}
 
 The Alert-Native Computing Hypothesis gives rise to several related research problems.
 
@@ -839,7 +839,7 @@ These bounds may depend on observability, task complexity, human authority requi
 
 > *Under what conditions does the Asymptotic Human Attention Conjecture hold?*
 
-> *Can we characterize the convergence rate of $H^*(k, \epsilon, B)$ towards its irreducible minimum?*
+> *Can we characterize the convergence rate of $H^*(k, \epsilon, B)$ toward its irreducible minimum?*
 
 A theoretical treatment may draw from statistical decision theory, information theory, computational complexity and constrained sequential decision-making.
 
@@ -897,7 +897,7 @@ Such a measure might characterize the amount of human information, authority and
 
 ## 17. Software Beyond the Human-Facing Application
 
-I expect a considerable class of future software systems to consist primarily of persistent computational services, semantic domain models, autonomous agents and mechanisms for governing their behaviour. Human-facing applications may increasingly be constructed dynamically whenever human participation becomes useful.
+I expect a considerable class of future software systems to consist primarily of persistent computational services, semantic domain models, autonomous agents and mechanisms for governing their behavior. Human-facing applications may increasingly be constructed dynamically whenever human participation becomes useful.
 
 A human specifies standing objectives, receives consequential alerts, authorizes exceptional operations and voluntarily investigates particular aspects of the computational environment. The primary operational interface becomes the mechanism through which computational systems invoke human participation. *The conventional application, consisting of predefined pages, navigation structures, menus and dashboards, may progressively cease to be the principal unit around which enterprise software is designed.* Instead, software engineering may increasingly concern the specification, execution, verification and governance of computational responsibilities delegated to autonomous systems.
 
