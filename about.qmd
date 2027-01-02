@@ -32,17 +32,22 @@ input ever reconstructed.
 
 ## Privacy
 
-I keep daily counts of visits and page views. For each post, I also count how
-often the page stays visible for a minute and how often the end of the post
-comes into view. The blog keeps the time of the last page view in the tab's
-session storage to estimate visits. If your browser sends Global Privacy
-Control or Do Not Track, the blog skips these counts.
+You can read the posts, including the equations, with JavaScript, cookies
+and outside requests disabled. The blog uses no cookies. Quarto can save
+display preferences in your browser's local storage.
 
-Cloudflare handles the requests and uses IP addresses to limit repeated
-submissions. The counts contain no IP addresses or visitor IDs. Opening the
-comment form loads [Cloudflare Turnstile](https://www.cloudflare.com/privacypolicy/).
-I review each comment before publishing it. If I approve yours, the name or
-pseudonym you supply, the date and the text appear below the post.
+I use a Cloudflare Worker at `bits-and-priors.mapuna.workers.dev` for comments
+and private daily counts. The counts tell me how often a page is opened,
+how often a post stays visible for a minute and how often its end comes into
+view. To estimate visits, the blog saves the time of the last page view in
+the tab's session storage. Global Privacy Control and Do Not Track disable
+these measurements.
+
+Cloudflare processes requests and uses IP addresses to limit spam. The blog
+database stores no IP addresses or visitor IDs. If your browser blocks the
+embedded comments, you can open them on a separate page. I review each
+comment before publishing it. If I approve yours, the name or pseudonym
+you supply, the date and the text appear below the post.
 
 <!-- TODO(anupam): public email to list, company name, and confirm the display
      name is "Anupam Gupta". -->

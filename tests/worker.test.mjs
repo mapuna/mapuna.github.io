@@ -6,15 +6,12 @@ import worker from "../worker/worker.mjs";
 
 const page = "/posts/colophon/";
 const origin = "https://mapuna.github.io";
-const comment = {page, author: "Guest", body: " test ", website: "", token: "abc"};
-const valid = {success: true, hostname: "mapuna.github.io", action: "comment"};
-
+const comment = {page, author: "Guest", body: " test ", website: ""};
 function setup(t) {
   const db = new DatabaseSync(":memory:");
   db.exec(readFileSync(new URL("../worker/schema.sql", import.meta.url), "utf8"));
   t.after(() => db.close());
   const env = {
-    TURNSTILE_SECRET: "test-secret",
     SUBMISSIONS: {limit: () => ({success: true})},
     TRAFFIC: {limit: () => ({success: true})},
     DB: {
@@ -35,13 +32,8 @@ function setup(t) {
   return {db, env, send};
 }
 
-test("a verified submission stays private until approved and belongs to one post", async t => {
+test("comments stay private until approved and belong to one post", async t => {
   const {db, send} = setup(t);
-  t.mock.method(globalThis, "fetch", async (url, options) => {
-    assert.equal(url, "https://challenges.cloudflare.com/turnstile/v0/siteverify");
-    assert.deepEqual(JSON.parse(options.body), {secret: "test-secret", response: "abc"});
-    return Response.json(valid);
-  });
   const thread = "/comments?page=" + page;
   assert.equal((await send("/comments", comment)).status, 202);
   assert.deepEqual((await (await send(thread)).json()).items, []);
@@ -53,32 +45,41 @@ test("a verified submission stays private until approved and belongs to one post
   assert.deepEqual((await (await send(thread + "&before=1")).json()).items, []);
 });
 
-test("verification fails closed for invalid tokens, hosts, actions and outages", async t => {
-  const {send, db, env} = setup(t);
-  for (const result of [{success: false}, {hostname: "other.test"}, {action: "other"}]) {
-    t.mock.method(globalThis, "fetch", async () => Response.json({...valid, ...result}));
-    assert.equal((await send("/comments", comment)).status, 403);
-    t.mock.restoreAll();
-  }
-  t.mock.method(globalThis, "fetch", async () => { throw Error("offline"); });
-  assert.equal((await send("/comments", comment)).status, 503);
-  delete env.TURNSTILE_SECRET;
-  assert.equal((await send("/comments", comment)).status, 503);
-  assert.equal(db.prepare("SELECT count(*) AS n FROM comments").get().n, 0);
+test("repeated comments are acknowledged once in the queue", async t => {
+  const {db, send} = setup(t);
+  for (let i = 0; i < 2; i++) assert.equal((await send("/comments", comment)).status, 202);
+  assert.equal(db.prepare("SELECT count(*) AS n FROM comments").get().n, 1);
 });
 
-test("reject spam and oversized requests before contacting Turnstile", async t => {
+test("the standalone thread works without scripts and escapes public comments", async t => {
+  const {db, env} = setup(t);
+  const url = "https://api.test/thread?page=" + page;
+  const read = () => worker.fetch(new Request(url), env);
+  const post = from => worker.fetch(new Request(url, {
+    method: "POST", headers: {Origin:from},
+    body: new URLSearchParams({...comment, body: "<b>text</b>", author: "A & B"}),
+  }), env);
+  assert.equal((await post(origin)).status, 403);
+  assert.equal((await post("https://api.test")).status, 202);
+  const pending = await (await read()).text();
+  assert.doesNotMatch(pending, /<script|text&lt;|<b>text/);
+  assert.match(pending, /<form method="post"/);
+  db.exec("UPDATE comments SET approved = 1");
+  const published = await (await read()).text();
+  assert.match(published, /&lt;b&gt;text&lt;\/b&gt;/);
+  assert.match(published, /A &amp; B/);
+});
+
+test("reject spam and oversized requests", async t => {
   const {env, send} = setup(t);
-  const check = t.mock.method(globalThis, "fetch", async () => Response.json(valid));
   for (const fields of [{website: "bot"}, {body: " "}, {author: ""},
-                        {body: "a".repeat(3001)}, {token: ""}, {page: "/"},
+                        {body: "a".repeat(3001)}, {body: "https://a ".repeat(4)}, {body:"<script>spam</script>"}, {page: "/"},
                         {extra: "x".repeat(25000)}]) {
     assert.equal((await send("/comments", {...comment, ...fields})).status, 400);
   }
   assert.equal((await send("/comments", comment, "https://other.test")).status, 403);
   env.SUBMISSIONS.limit = () => ({success: false});
   assert.equal((await send("/comments", comment)).status, 429);
-  assert.equal(check.mock.callCount(), 0);
 });
 
 test("metrics are write-only, aggregated and restricted to known events", async t => {

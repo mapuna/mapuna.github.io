@@ -22,3 +22,6 @@ worker/.dev.vars*
 worker/.env*
 worker/wrangler.jsonc
 worker/node_modules/
+
+# MathJax for the Quarto post-render step
+/node_modules/

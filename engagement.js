@@ -2,7 +2,7 @@
   "use strict";
   if (location.origin !== "https://mapuna.github.io") return;
 
-  const {api, sitekey} = document.currentScript.dataset;
+  const {api} = document.currentScript.dataset;
   const main = document.querySelector("main.content");
   const page = location.pathname.replace(/\/index\.html$/, "/");
   const post = /^\/posts\/[a-z0-9-]+\/$/.test(page);
@@ -81,14 +81,19 @@
             id="comment-body" name="body" rows="4"
             maxlength="3000" required></textarea>
           <label hidden>Leave blank <input name="website" tabindex="-1" autocomplete="off"></label>
-          <div id="comment-check"></div>
-          <button class="btn btn-primary mt-2" type="submit" disabled>Submit for review</button>
+          <button class="btn btn-primary mt-2" type="submit">Submit for review</button>
           <div class="mt-2" role="status"></div>
         </form>
       </details>
       <div id="comment-list"></div>
       <div class="mt-3" role="status" id="comment-status"></div>
       <button type="button" class="btn btn-link px-0" hidden>Older comments</button>`;
+    const direct = document.createElement("a");
+    direct.href = api + "/thread?page=" + encodeURIComponent(page);
+    direct.rel = "noreferrer";
+    direct.textContent = "Open comments on a separate page";
+    direct.hidden = true;
+    section.append(direct);
     main.append(section);
 
     const list = section.querySelector("#comment-list");
@@ -118,7 +123,8 @@
         more.textContent = "Older comments";
         more.hidden = !result.more;
       } catch {
-        status.textContent = "Comments couldn’t load.";
+        direct.hidden = false;
+        status.textContent = "Comments couldn’t load here.";
         more.textContent = "Try again";
         more.hidden = false;
       }
@@ -136,34 +142,6 @@
     const form = section.querySelector("form");
     const submit = form.querySelector("button");
     const message = form.querySelector("[role=status]");
-    let widget, token;
-    section.querySelector("details").addEventListener("toggle", () => {
-      message.textContent = "Checking for spam…";
-      const script = document.createElement("script");
-      script.referrerPolicy = "no-referrer";
-      script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-      script.onerror = () => {
-        message.textContent = "The spam check couldn’t load. Allow Cloudflare Turnstile and reload the page.";
-      };
-      script.onload = () => {
-        widget = window.turnstile.render("#comment-check", {
-          sitekey, action: "comment", size: form.clientWidth < 300 ? "compact" : "flexible",
-          theme: document.body.classList.contains("quarto-dark") ? "dark" : "light",
-          callback(value) {
-            token = value;
-            submit.disabled = false;
-            if (message.textContent === "Checking for spam…") message.textContent = "";
-          },
-          "expired-callback"() { submit.disabled = true; },
-          "error-callback"() {
-            submit.disabled = true;
-            message.textContent = "The spam check failed. Please reload the page and try again.";
-          },
-        });
-      };
-      document.head.append(script);
-    }, {once: true});
-
     form.onsubmit = async (e) => {
       e.preventDefault();
       if (submit.disabled) return;
@@ -176,20 +154,23 @@
       message.textContent = "Sending…";
       try {
         const response = await request("/comments", {
-          method: "POST", body: JSON.stringify({...fields, page, token}),
+          method: "POST", body: JSON.stringify({...fields, page}),
         });
         if (response.status === 202) {
           form.reset();
           message.textContent = "Thank you. Your comment is awaiting review.";
+        } else if (response.status === 400) {
+          message.textContent = "Use plain text and at most three links.";
         } else if (response.status === 429) {
           message.textContent = "Too many submissions. Please wait a minute and try again.";
         } else {
           throw new Error();
         }
       } catch {
-        message.textContent = "Submission failed. Please try again.";
+        direct.hidden = false;
+        message.textContent = "Submission failed. Try the separate comments page below.";
       }
-      window.turnstile.reset(widget);
+      submit.disabled = false;
     };
     return section.querySelector("h2");
   }

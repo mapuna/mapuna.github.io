@@ -16,9 +16,9 @@ def test_bad_html_flags_unwrapped_display_math():
     assert any("$$" in x or "\\frac" in x for x in leaks)
 
 
-def test_detects_missing_v4_script():
-    assert cm.has_mathjax_v4("<head><script src='x/mathjax@4.1.3/y.js'></script></head>")
-    assert not cm.has_mathjax_v4("<head><script src='x/mathjax@3/y.js'></script></head>")
+def test_requires_static_math_and_accessible_markup():
+    assert cm.has_rendered_math((FIX / "good.html").read_text())
+    assert not cm.has_rendered_math(r'<span class="math inline">\(x\)</span>')
 
 
 def test_check_tree_returns_nonzero_on_bad(tmp_path):

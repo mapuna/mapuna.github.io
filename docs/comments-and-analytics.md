@@ -8,11 +8,7 @@ database access limited to your own account.
 
 ## One-Time Setup
 
-1. In your [Cloudflare dashboard](https://dash.cloudflare.com/), create a
-   [Managed Turnstile widget](https://developers.cloudflare.com/turnstile/get-started/widget-management/dashboard/)
-   for `mapuna.github.io`. Keep the site key and secret key separate. The
-   site key goes in the page. Only the Worker needs the secret.
-2. From the repository root, use Node.js 24 and npm to install Wrangler
+1. From the repository root, use Node.js 24 and npm to install Wrangler
    locally. Choose your own Cloudflare account at login. If prompted,
    register a workers.dev subdomain.
 
@@ -24,23 +20,18 @@ database access limited to your own account.
    npx wrangler d1 create bits-and-priors --binding DB --update-config
    npx wrangler d1 execute DB --remote --file schema.sql
    npx wrangler deploy
-   npx wrangler secret put TURNSTILE_SECRET
    cd ..
    ```
 
-   Paste the secret at the last prompt. The Worker rejects submissions until
-   the secret is set. Save the generated `worker/wrangler.jsonc` privately
-   for use on another machine. It contains the database binding. On a new
-   machine, restore it, install Wrangler in `worker/` and log in again.
-3. In the [repository's Actions variables](https://github.com/mapuna/mapuna.github.io/settings/variables/actions),
-   create `BLOG_WORKER_URL` with the HTTPS origin printed by deploy
-   (e.g. `https://bits-and-priors.example.workers.dev`, no trailing slash)
-   and `TURNSTILE_SITE_KEY` with the public site key. Both values appear
-   in the HTML. Keep the secret key out of GitHub and the repository.
-4. Publish the site through the usual workflow. Changes to variables take
-   effect on the next build. If both are absent, the site omits the script.
-   The script also skips local previews. To disable both features, remove
-   both variables and rebuild. This leaves the Worker and data in place.
+   Save the generated `worker/wrangler.jsonc` privately for use on another
+   machine. It contains the database binding. On a new machine, restore it,
+   install Wrangler in `worker/` and log in again.
+2. In the [repository's Actions variables](https://github.com/mapuna/mapuna.github.io/settings/variables/actions),
+   set `BLOG_WORKER_URL` to the HTTPS origin printed by deploy
+   (e.g. `https://bits-and-priors.mapuna.workers.dev`, no trailing slash).
+3. Publish through the usual workflow. Removing this variable and rebuilding
+   disables comments and analytics on the blog. Local previews skip both.
+   The Worker and data remain in your account.
 
 Future posts need no additional metadata. Keep slugs to lowercase ASCII
 letters, digits and hyphens, starting with a letter or digit, up to 120
@@ -67,9 +58,13 @@ reload in a second browser. It should appear only in the review queue.
 Approve it, refresh the post, then remove it with `review --published`.
 No rebuild is needed.
 
-The Worker checks a hidden field, limits request sizes and verifies the
-[Turnstile token](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/)
-including its hostname and action. It allows about five submissions per IP
+The Worker checks a hidden field and rejects oversized requests, control
+characters, common spam markup and more than three links. It suppresses
+duplicate comments on the same post for 24 hours. Both the embedded form and
+the separate HTML page use these checks. The separate page needs no
+JavaScript. Readers must be able to reach the Worker to use either form.
+
+It allows about five submissions per IP
 per minute and 120 other requests per IP per minute. Cloudflare applies
 [these limits](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/)
 per location. Readers on the same network may share a limit. The browser
@@ -110,13 +105,13 @@ works independently of traffic measurement.
 
 ```bash
 python -m pytest tests/
+npm ci --ignore-scripts
 node --test tests/*.test.mjs
 quarto render
 python scripts/check_math.py _site
 ```
 
-The Worker tests use an in-memory SQLite database and simulated Turnstile
-responses. For a separate local D1 database, run
+The Worker tests use an in-memory SQLite database. For a separate local D1 database, run
 `npx wrangler d1 execute DB --local --file schema.sql` from `worker/` with
 the database binding configured. Use `python scripts/blog_admin.py --local report`
 from the repository root to inspect it.

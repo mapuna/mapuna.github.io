@@ -40,10 +40,11 @@ jobs:
 
       - run: node --test tests/*.test.mjs
 
+      - run: npm ci --ignore-scripts
+
       - name: Render site
         env:
           BLOG_WORKER_URL: ${{ vars.BLOG_WORKER_URL }}
-          TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
         run: quarto render
 
       - name: Static math-conversion check

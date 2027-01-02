@@ -3,15 +3,9 @@
 
 Usage: python scripts/check_math.py _site
 
-MathJax v4 typesets client-side, so rendered HTML still holds TeX *inside*
-`\\(...\\)` / `\\[...\\]` wrappers that Pandoc emits as `<span class="math ...">`
-and `<div class="math ...">`. This script strips <script>/<style> and every
-`math` wrapper, then fails if TeX tokens remain in the visible text of any file
-under `_site/posts/`. It also checks the MathJax v4 loader is present.
-
-This is a *structural* check (did Pandoc recognize the math), not a rendering
-check. Whether MathJax v4 actually typesets the macros and `align` numbering is
-verified manually in a browser at deploy time.
+Quarto wraps TeX in math spans. The post-render script replaces the TeX
+with MathJax SVG and assistive MathML. Verify that every wrapper contains
+its output and that visible prose contains no leaked TeX.
 """
 from __future__ import annotations
 
@@ -33,11 +27,11 @@ _TEX_TOKENS = [
     r"\\mathcal", r"\\operatorname", r"\\lfloor", r"\\underbrace",
 ]
 _TEX_RE = re.compile("|".join(_TEX_TOKENS))
-_V4 = re.compile(r"<script[^>]+src=[\"'][^\"']*mathjax@4[^\"']*[\"']", re.I)
 
 
-def has_mathjax_v4(html: str) -> bool:
-    return bool(_V4.search(html))
+def has_rendered_math(html: str) -> bool:
+    return ('<mjx-container class="MathJax" jax="SVG"' in html
+            and "<mjx-assistive-mml" in html and "<svg" in html)
 
 
 def _visible_text(html: str) -> str:
@@ -64,11 +58,16 @@ def check_tree(site: Path) -> int:
         print(f"check_math: no post HTML under {posts_dir}", file=sys.stderr)
         return 1
 
-    any_v4 = False
+    any_math = False
     failed = False
     for f in html_files:
         html = f.read_text(encoding="utf-8", errors="replace")
-        any_v4 = any_v4 or has_mathjax_v4(html)
+        for match in _MATH_WRAP.finditer(html):
+            if not has_rendered_math(match.group()):
+                print(f"check_math: missing static equation in {f}", file=sys.stderr)
+                failed = True
+                break
+            any_math = True
         leaks = find_leaked_tex(html)
         if leaks:
             failed = True
@@ -77,8 +76,8 @@ def check_tree(site: Path) -> int:
             for snip in leaks[:5]:
                 print(f"    ...{snip}...", file=sys.stderr)
 
-    if not any_v4:
-        print("check_math: MathJax v4 loader not found in any post", file=sys.stderr)
+    if not any_math:
+        print("check_math: no static equations found in posts", file=sys.stderr)
         failed = True
 
     return 1 if failed else 0

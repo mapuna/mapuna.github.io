@@ -54,6 +54,7 @@ git config --add credential.helper '!gh auth git-credential'
 python3 -m venv .venv
 . .venv/bin/activate
 pip install -r requirements.txt
+npm ci --ignore-scripts                  # use Node.js 24 or newer
 ```
 
 `gh` must be logged in as `mapuna` (`gh auth status`) with the `workflow` scope
@@ -118,7 +119,7 @@ Each category auto-generates a hub page at `/#category=<slug>`.
 
 ## Math
 
-Inline `$…$`, display `$$…$$`. Typeset in the browser by MathJax v4.
+Inline `$…$`, display `$$…$$`. MathJax v4 typesets equations during the build. The HTML contains SVG and assistive MathML, so reading equations requires no JavaScript or outside requests.
 
 **Shared macros** (defined in `styles/_macros.tex`, available everywhere):
 
@@ -257,10 +258,9 @@ in `scripts/build_manifest.py`.)
 (usually an unbalanced `$$` or a `$` in prose that should be `\$`). Find it in
 that file and fix the delimiters.
 
-**MathJax renders raw TeX or a macro doesn't expand in the browser** — likely a
-v4 incompatibility. Open `_quarto.yml` and delete the line
-`url: "https://cdn.jsdelivr.net/npm/mathjax@4.1.3/tex-mml-chtml.js"` under
-`html-math-method`. That reverts to Quarto's bundled MathJax v3. Commit, push.
+**Missing equations**. Check the output of `node scripts/render-site.mjs`
+at the end of the Quarto build. Install the locked dependencies with
+`npm ci --ignore-scripts` and run `quarto render` again.
 
 **`refusing to allow an OAuth App to … workflow … without workflow scope`** on
 push — run `gh auth refresh -h github.com -s workflow`, then push again.
@@ -286,6 +286,7 @@ styles/                     themes, fonts, MathJax macros
 filters/post-nav.lua        prev/next injector
 filters/jsonld.lua          canonical link + JSON-LD
 scripts/build_manifest.py   pre-render: post manifest + description lint
+scripts/render-site.mjs     post-render: static equations and browser compatibility
 scripts/check_math.py       CI: fails on unconverted math
 scripts/fetch-fonts.sh      one-shot: refresh self-hosted woff2
 fonts/                      self-hosted woff2 (committed)
