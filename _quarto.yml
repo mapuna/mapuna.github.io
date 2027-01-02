@@ -38,7 +38,7 @@ website:
     location: navbar
     type: overlay
   page-footer:
-    center: "© 2026 Anupam Gupta · Built with Quarto"
+    center: "© {year} Anupam Gupta · Built with Quarto"
 
 format:
   html:

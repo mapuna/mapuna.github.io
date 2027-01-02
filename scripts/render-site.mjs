@@ -58,9 +58,11 @@ for (const file of globSync("_site/site_libs/quarto-*/**/*.js")) {
   if (guarded !== source) writeFileSync(file, guarded);
 }
 
+const year = new Date().getFullYear();
 for (const file of globSync(["_site/*.html", "_site/posts/*/index.html"])) {
   let html = readFileSync(file, "utf8");
   if (html.includes('name="blog-rendered"')) continue;
+  html = html.replace("© {year}", `© ${year}`);
   html = html.replace(/<script\b[^>]*\bsrc="[^"]*(?:mathjax|polyfill)[^"]*"[^>]*>\s*<\/script>/gi, "")
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, guardStorage)
     .replace("<head>", '<head><meta name="blog-rendered" content="mathjax@4">' + preferences + noScript);
