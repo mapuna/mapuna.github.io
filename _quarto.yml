@@ -11,6 +11,7 @@ project:
   resources:
     - fonts/
     - robots.txt
+    - engagement.js
 
 website:
   title: "Bits and Priors"
@@ -56,3 +57,4 @@ format:
 filters:
   - filters/post-nav.lua
   - filters/jsonld.lua
+  - filters/engagement.lua

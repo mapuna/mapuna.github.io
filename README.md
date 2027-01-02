@@ -7,6 +7,9 @@ This file is the authoring guide. It is excluded from the rendered site.
 
 To bring in a note from Obsidian, use the [Obsidian publishing workflow](docs/publishing-from-obsidian.md).
 
+For the one-time setup, comment queue and private traffic reports, see
+[Comments and Analytics](docs/comments-and-analytics.md).
+
 ---
 
 ## TL;DR — publish a new post

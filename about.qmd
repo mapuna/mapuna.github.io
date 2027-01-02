@@ -30,5 +30,19 @@ input ever reconstructed.
 - X: [@mapuna](https://x.com/mapuna)
 - Old blog: [lifemath.wordpress.com](https://lifemath.wordpress.com/)
 
+## Privacy
+
+I keep daily counts of visits and page views. For each post, I also count how
+often the page stays visible for a minute and how often the end of the post
+comes into view. The blog keeps the time of the last page view in the tab's
+session storage to estimate visits. If your browser sends Global Privacy
+Control or Do Not Track, the blog skips these counts.
+
+Cloudflare handles the requests and uses IP addresses to limit repeated
+submissions. The counts contain no IP addresses or visitor IDs. Opening the
+comment form loads [Cloudflare Turnstile](https://www.cloudflare.com/privacypolicy/).
+I review each comment before publishing it. If I approve yours, the name or
+pseudonym you supply, the date and the text appear below the post.
+
 <!-- TODO(anupam): public email to list, company name, and confirm the display
      name is "Anupam Gupta". -->

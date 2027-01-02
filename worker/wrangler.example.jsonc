@@ -1,0 +1,11 @@
+{
+  "name": "bits-and-priors",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-04-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "ratelimits": [
+    {"name": "SUBMISSIONS", "namespace_id": "72401", "simple": {"limit": 5, "period": 60}},
+    {"name": "TRAFFIC", "namespace_id": "72402", "simple": {"limit": 120, "period": 60}}
+  ]
+}

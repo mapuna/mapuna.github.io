@@ -15,3 +15,10 @@ __pycache__/
 .DS_Store
 
 **/*.quarto_ipynb
+
+# Cloudflare local configuration and development data
+worker/.wrangler/
+worker/.dev.vars*
+worker/.env*
+worker/wrangler.jsonc
+worker/node_modules/
