@@ -3,8 +3,10 @@
 import argparse
 import csv
 import json
+import os
 import subprocess
 import sys
+from datetime import date
 from pathlib import Path
 
 WORKER = Path(__file__).resolve().parents[1] / "worker"
@@ -17,21 +19,28 @@ def query(sql, local):
     result = subprocess.run(
         [cli, "d1", "execute", "DB",
          "--local" if local else "--remote", "--json", "--command", sql],
-        cwd=WORKER, text=True, stdout=subprocess.PIPE, check=True,
+        cwd=WORKER, text=True, stdout=subprocess.PIPE, check=True, timeout=45,
+        env={**os.environ, "WRANGLER_SEND_METRICS": "false"},
     )
     return json.loads(result.stdout)[0]["results"]
 
 
-def report_sql(days):
-    if not 1 <= days <= 3660:
+def report_sql(days, *, end=None):
+    if type(days) is not int or not 1 <= days <= 3660:
         raise ValueError("Choose a period of 1 to 3660 days.")
+    if end is not None and type(end) is not date:
+        raise ValueError("Expected a calendar date.")
+    # Wrangler takes a single SQL string. Only interpolate normalized dates
+    # and bounded integers, never a request field or a comment.
+    until = "'now'" if end is None else f"'{end.isoformat()}'"
     return f"""
         WITH counts AS (
             SELECT day, page, event, count FROM metrics
-            WHERE day >= date('now', '-{days - 1} days')
+            WHERE day BETWEEN date({until}, '-{days - 1} days') AND date({until})
             UNION ALL
             SELECT date(created), page, 'comment', 1 FROM comments
-            WHERE approved = 1 AND created >= date('now', '-{days - 1} days')
+            WHERE approved = 1 AND created >= date({until}, '-{days - 1} days')
+              AND created < date({until}, '+1 day')
         )
         SELECT day, page,
                SUM(count * (event = 'visit')) AS entries,
@@ -93,13 +102,21 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--local", action="store_true", help="Use the local test database")
     commands = parser.add_subparsers(dest="command", required=True)
+    dashboard = commands.add_parser("dashboard", help="Open the private dashboard on this computer")
+    dashboard.add_argument("--no-open", action="store_true", help="Only print the private link")
     stats = commands.add_parser("report")
     stats.add_argument("--days", type=int, default=30)
     stats.add_argument("--csv", action="store_true", help="Export daily counts by page")
     moderate = commands.add_parser("review")
     moderate.add_argument("--published", action="store_true", help="Review published comments")
     args = parser.parse_args()
-    if args.command == "review":
+    if args.command == "dashboard":
+        if __package__:
+            from .dashboard import serve
+        else:
+            from dashboard import serve
+        serve(args.local, args.no_open)
+    elif args.command == "review":
         review(args.local, args.published)
     else:
         try:

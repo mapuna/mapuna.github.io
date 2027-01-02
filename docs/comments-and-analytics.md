@@ -2,9 +2,36 @@
 
 GitHub Pages serves the posts. A Cloudflare Worker receives comments and
 counts page views. Both go to a D1 database in your Cloudflare account.
-Only approved comments can be read through the Worker. The review and
-report commands use your Cloudflare login to query D1 directly. Keep
+Only approved comments can be read through the Worker. The dashboard and
+command-line tools use your Wrangler login to query D1 directly. Keep
 database access limited to your own account.
+
+## Private Dashboard
+
+After setup, run this from the repository root.
+
+```bash
+.venv/bin/python scripts/blog_admin.py dashboard
+```
+
+The dashboard opens in your browser. Choose a date range and select a page
+in **Page Rankings** to see its traffic and engagement. **Export CSV** uses
+the selected dates and page. Visits estimate sessions, so one reader can
+account for several visits.
+
+**Comments** shows the queue across all dates. Approving a comment makes
+it public immediately. Deleting one removes it permanently. To practise
+with a local database, put `--local` before `dashboard`.
+
+The server listens only on `127.0.0.1`. Wrangler runs on your computer
+and keeps your Cloudflare credentials out of the browser. The dashboard
+uses a fresh private link on each launch and sets no cookies. Keep the
+link private and reopen it from the terminal if you reload the tab.
+Add `--no-open` after `dashboard` to choose a browser yourself.
+
+Close the tab and press Ctrl+C in the terminal when finished. The server
+also stops after 30 minutes without a data request. Leave the port private.
+There is no public admin route to protect with nginx.
 
 ## One-Time Setup
 

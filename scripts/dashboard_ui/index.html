@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bits and Priors · Private Dashboard</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <svg hidden xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="book" viewBox="0 0 32 32"><path d="M16 26C12 22 8 21 2 21V6C9 6 13 8 16 11C19 8 23 6 30 6V21C24 21 20 22 16 26ZM16 11V26M6 11L12 13M6 15L12 17M20 13L26 11M20 17L26 15"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></symbol>
+    <symbol id="sync" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0 0 5M20 4v6h-6"/></symbol>
+    <symbol id="save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+    <symbol id="date" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/></symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="chart" viewBox="0 0 24 24"><path d="M4 20v-6m7 6V4m7 16V9"/></symbol>
+    <symbol id="bubble" viewBox="0 0 24 24"><path d="M21 14a3 3 0 0 1-3 3h-8l-6 4v-4a2 2 0 0 1-1-2V6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3zM8 8h8m-8 4h5"/></symbol>
+  </svg>
+  <header><div class="wrap mast">
+    <div class="brand"><svg><use href="#book"/></svg>Bits and Priors</div>
+    <nav aria-label="Dashboard">
+      <button id="analytics" aria-pressed="true"><svg><use href="#chart"/></svg>Analytics</button>
+      <button id="moderation" aria-pressed="false"><svg><use href="#bubble"/></svg>Comments</button>
+    </nav>
+    <span class="private"><svg><use href="#lock"/></svg><span id="source">Private session</span></span>
+  </div></header>
+  <main class="wrap">
+    <div class="heading">
+      <div><h1 id="heading">Readership</h1><div class="subtitle" id="subtitle"></div></div>
+      <div class="tools">
+        <div class="segments" id="period" role="group" aria-label="Reporting period">
+          <button data-days="7" aria-pressed="false">7 days</button>
+          <button data-days="30" aria-pressed="true">30 days</button>
+          <button data-days="90" aria-pressed="false">90 days</button>
+          <button id="custom" aria-pressed="false"><svg><use href="#date"/></svg>Custom</button>
+        </div>
+        <button class="square" id="refresh" aria-label="Refresh data" title="Refresh data"><svg><use href="#sync"/></svg></button>
+        <button class="primary" id="export"><svg><use href="#save"/></svg>Export CSV</button>
+      </div>
+    </div>
+    <div id="notice" role="status" aria-live="polite"></div>
+    <section id="report" hidden>
+      <div class="panel totals">
+        <div><span>Visits</span><strong id="visits"></strong><small>Estimated visit starts</small></div>
+        <div><span>Page views</span><strong id="views"></strong><small>Includes reloads</small></div>
+        <div><span>Post views</span><strong id="postviews"></strong><small>Excludes Home and About</small></div>
+        <div><span>Comments</span><strong id="approved"></strong><small>Approved submissions</small></div>
+      </div>
+      <div class="plots">
+        <section class="panel traffic">
+          <div class="row"><h2>Traffic</h2>
+            <div id="series" role="group" aria-label="Chart series">
+              <button aria-pressed="true" data-key="views"><i></i>Page views</button>
+              <button aria-pressed="true" data-key="entries"><i></i>Visits</button>
+            </div>
+          </div>
+          <div id="chartbox">
+            <svg id="plot" role="img" aria-label="Traffic chart"></svg>
+            <input id="cursor" type="range" min="0" aria-label="Explore daily traffic" aria-describedby="chart-help">
+            <output id="tooltip" hidden></output>
+          </div>
+          <div class="row chartfoot"><small id="chart-help">Hover or use arrow keys to inspect a day.</small>
+            <label class="scope"><select id="scope" aria-label="Filter dashboard by page"><option value="">All pages</option></select></label>
+          </div>
+        </section>
+        <section class="panel depth">
+          <h2>Post Engagement</h2>
+          <div class="gauge"><div id="minute"></div><div><b>Visible for 60s</b><small id="minuteText"></small></div></div>
+          <div class="gauge"><div id="end"></div><div><b>Reached the end</b><small id="endText"></small></div></div>
+          <small>Each measure counts independently. A reader can scroll to the end in under a minute.</small>
+        </section>
+      </div>
+      <section class="panel ranking">
+        <div class="row"><h2>Page Rankings</h2><label class="search"><svg><use href="#search"/></svg>
+          <input id="find" type="search" placeholder="Find a page" aria-label="Find a page in the rankings"></label></div>
+        <div class="scroll"><table aria-label="Page rankings">
+          <thead><tr>
+            <th><button data-sort="title">Page</button></th>
+            <th><button data-sort="entries">Visits</button></th>
+            <th><button data-sort="views">Views</button></th>
+            <th><button data-sort="visible_60s">60s rate</button></th>
+            <th><button data-sort="reached_end">End rate</button></th>
+            <th><button data-sort="comments">Comments</button></th>
+          </tr></thead>
+          <tbody id="ranking"></tbody>
+        </table></div>
+        <small>Select a page to filter the charts. Rankings cover the full date range. A dash means the rate is unavailable.</small>
+      </section>
+      <details class="notes"><summary>How the counts work</summary>
+        <p>A tab starts a visit on its first page view or after a gap of 30 minutes. Visits estimate sessions. One person can start several.</p>
+        <p>Visible time accumulates while the post is in a visible tab. The end event fires when the navigation below the post enters the viewport. Both percentages use post views. Events count on their UTC date, so a visit spanning midnight may put the view and the end event on different days.</p>
+        <p>Privacy settings, blocked requests and disabled JavaScript can reduce counts. Automated traffic can raise them. Comments count on the submission date if currently approved.</p>
+      </details>
+    </section>
+    <section id="queue" hidden>
+      <div class="segments" id="state" role="group" aria-label="Comment status">
+        <button aria-pressed="true">Pending</button><button aria-pressed="false">Published</button>
+      </div>
+      <div id="comments"></div>
+      <div id="pager" class="row"><button id="newer">← Newer</button><button id="older">Older →</button></div>
+    </section>
+    <footer><span id="updated"></span><span>All dates in UTC</span></footer>
+  </main>
+  <dialog id="dates" aria-labelledby="date-heading">
+    <h2 id="date-heading">Custom Date Range</h2>
+    <p>Choose up to 366 days, including both dates.</p>
+    <div class="row"><label>From<input required type="date" id="from"></label><label>Through<input required type="date" id="to"></label></div>
+    <p id="date-error" role="alert"></p>
+    <div class="actions"><button data-close>Cancel</button><button id="apply" class="primary">Apply dates</button></div>
+  </dialog>
+</body>
+</html>
